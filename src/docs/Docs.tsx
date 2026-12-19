@@ -1,5 +1,17 @@
 import { useState, type ReactNode } from "react";
 import {
+  Badge,
+  IconButton,
+  Kbd,
+  ProgressBar,
+  RadioField,
+  SelectField,
+  Skeleton,
+  Spinner,
+  SliderField,
+  SwitchField,
+  Text,
+  UserAvatar,
   CodeEditor,
   CommandPalette,
   FileTree,
@@ -512,6 +524,65 @@ function AiExample() {
 
 // ---------- Sections ----------
 
+function PrimitivesExample() {
+  const [theme, setTheme] = useState("daylight");
+  const [autoSave, setAutoSave] = useState(true);
+  const [wrap, setWrap] = useState<"off" | "on" | "word">("on");
+  const [fontSize, setFontSize] = useState(14);
+  const [progress, setProgress] = useState(40);
+  return (
+    <div className="grid gap-6 rounded-lg border bg-card p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <IconButton label="Run" icon={<Text as="span" variant="code">▶</Text>} />
+        <IconButton label="Save" variant="secondary" icon={<Text as="span" variant="code">💾</Text>} />
+        <IconButton label="Delete file" variant="destructive" icon={<Text as="span" variant="code">✕</Text>} />
+        <Badge>3 errors</Badge>
+        <Badge variant="secondary">Draft</Badge>
+        <Badge variant="outline">main</Badge>
+        <Spinner />
+        <Text variant="small" as="span">Ctrl+<Kbd>P</Kbd> to open a file</Text>
+        <UserAvatar name="Ada Lovelace" />
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <SelectField
+          label="Theme"
+          value={theme}
+          onValueChange={setTheme}
+          options={[
+            { value: "midnight", label: "Midnight" },
+            { value: "daylight", label: "Daylight" },
+            { value: "dracula", label: "Dracula" },
+          ]}
+        />
+        <SwitchField label="Auto save" description="Save files after a pause." checked={autoSave} onCheckedChange={setAutoSave} />
+        <RadioField
+          label="Word wrap"
+          value={wrap}
+          onValueChange={(v) => setWrap(v as "off" | "on" | "word")}
+          options={[
+            { value: "off", label: "Off" },
+            { value: "on", label: "On" },
+            { value: "word", label: "Word" },
+          ]}
+        />
+        <SliderField label="Font size" min={10} max={24} value={fontSize} onValueChange={setFontSize} />
+      </div>
+      <div className="grid gap-3">
+        <ProgressBar label="Indexing workspace" value={progress} />
+        <div className="flex gap-2">
+          <button type="button" className="text-xs underline" onClick={() => setProgress((p) => Math.min(100, p + 20))}>
+            Advance progress
+          </button>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="size-8 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -742,6 +813,25 @@ const SECTIONS: SectionDoc[] = [
       },
     ],
     example: <FullIdeExample />,
+  },
+  {
+    id: "primitives",
+    title: "Primitives",
+    summary:
+      "The basic building blocks: IconButton, Spinner, Text, Badge, Kbd, Skeleton, Avatar, ProgressBar, and form fields for Select, Switch, Radio, and Slider. Each control has a visible label or an accessible name.",
+    props: [
+      { name: "IconButton", type: "{ icon, label, variant?, size?, tooltip? }", description: "Icon-only action. The label is required and becomes the tooltip and accessible name." },
+      { name: "Spinner", type: "{ size?: sm | md | lg, label? }", description: "Indeterminate loading indicator with screen-reader text." },
+      { name: "Text", type: "{ variant?: body | muted | small | caption | code }", description: "Consistent type scale." },
+      { name: "SelectField", type: "{ label, options, value, onValueChange }", description: "Labelled dropdown selection." },
+      { name: "SwitchField", type: "{ label, checked, onCheckedChange }", description: "Labelled on/off toggle for settings." },
+      { name: "RadioField", type: "{ label, options, value, onValueChange }", description: "Single choice shown as radio buttons." },
+      { name: "SliderField", type: "{ label, value, onValueChange, min?, max?, step? }", description: "Numeric setting with a slider." },
+      { name: "ProgressBar", type: "{ value, max?, label? }", description: "Determinate task progress." },
+      { name: "UserAvatar", type: "{ name, src?, size? }", description: "Photo, or initials when there is no photo." },
+      { name: "Badge, Kbd, Skeleton", type: "shadcn primitives", description: "Status labels, keyboard keys, and loading placeholders." },
+    ],
+    example: <PrimitivesExample />,
   },
 ];
 

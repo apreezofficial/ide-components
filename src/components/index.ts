@@ -57,3 +57,5 @@ export { ImportDialog, type ImportDialogProps, type ImportedFile } from "./Impor
 export { AiPanel, type AiPanelProps, type AiMessage, type AiRequest } from "./AiPanel";
 export { LoginForm, type LoginFormProps, type AuthProvider, type LoginMode } from "./LoginDialog";
 export * from "./Icons";
+
+export * from "./primitives";
