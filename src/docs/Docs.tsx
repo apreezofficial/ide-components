@@ -1,5 +1,18 @@
 import { useState, type ReactNode } from "react";
 import {
+  ActivityBar,
+  DockPanel,
+  FloatingPanel,
+  NotificationBell,
+  NotificationCenter,
+  PanelHeader,
+  Sidebar,
+  TabOverflow,
+  TitleBar,
+  Toolbar,
+  WelcomeScreen,
+  WorkspaceSwitcher,
+  Workbench,
   ActionContextMenu,
   ColorPicker,
   ComboboxField,
@@ -687,6 +700,93 @@ function Level2Example() {
   );
 }
 
+function Level3Example() {
+  const [active, setActive] = useState<string | null>("explorer");
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState([
+    { id: "n1", title: "Build succeeded", message: "3 files compiled in 0.4s", level: "info" as const, time: "09:12" },
+    { id: "n2", title: "Unused variable", message: "utils.ts line 12", level: "warning" as const, time: "09:14" },
+    { id: "n3", title: "Type error", message: "main.ts: expected string", level: "error" as const, time: "09:20" },
+  ]);
+  const [dock, setDock] = useState<"bottom" | "left" | "right">("bottom");
+  const [ws, setWs] = useState("demo");
+  const [showFloat, setShowFloat] = useState(true);
+  const workspaces = [{ id: "demo", name: "ide-components", path: "~/Desktop/ap/ide-components" }, { id: "other", name: "api-server", path: "~/code/api-server" }];
+  const frame = "h-[460px] overflow-hidden rounded-lg border";
+  return (
+    <div className="grid gap-6">
+      <div className={frame}>
+        <Workbench
+          titleBar={
+            <TitleBar
+              title="ide-components"
+              project="main.ts"
+              leading={<span className="px-2 text-xs font-medium">File</span>}
+              trailing={
+                <div className="flex items-center gap-1">
+                  <WorkspaceSwitcher workspaces={workspaces} activeId={ws} onSwitch={(w) => setWs(w.id)} />
+                  <NotificationBell count={notes.length} onClick={() => setNotesOpen(true)} />
+                </div>
+              }
+            />
+          }
+          activityBar={
+            <ActivityBar
+              activeId={active}
+              onSelect={(id) => setActive(active === id ? null : id)}
+              items={[
+                { id: "explorer", label: "Explorer", icon: <span className="text-xs">E</span> },
+                { id: "search", label: "Search", icon: <span className="text-xs">S</span>, badge: 2 },
+                { id: "run", label: "Run", icon: <span className="text-xs">R</span> },
+              ]}
+              bottomItems={[{ id: "settings", label: "Settings", icon: <span className="text-xs">⚙</span> }]}
+            />
+          }
+          sidebar={
+            active ? (
+              <Sidebar title={active === "explorer" ? "Explorer" : active === "search" ? "Search" : "Run"}>
+                <div className="p-3 text-sm text-muted-foreground">Contents of {active}.</div>
+              </Sidebar>
+            ) : undefined
+          }
+          panel={
+            <DockPanel title="Terminal" defaultDock="bottom" onDock={setDock}>
+              <div className="p-3 font-mono text-xs text-muted-foreground">$ npm run build</div>
+            </DockPanel>
+          }
+          statusBar={<div className="flex h-6 items-center gap-3 border-t px-3 text-xs text-muted-foreground"><span>main</span><span>Ln 7, Col 1</span><span>TypeScript</span></div>}
+        >
+          <div className="relative h-full">
+            <div className="flex items-center justify-between border-b">
+              <Toolbar actions={[{ id: "run", label: "Run", icon: <span className="text-xs">▶</span>, onClick: () => {} }, "separator", { id: "save", label: "Save", icon: <span className="text-xs">💾</span>, onClick: () => {} }]} />
+              <TabOverflow hidden={[{ id: "a", title: "utils.ts" }, { id: "b", title: "README.md", dirty: true }]} activeId="a" onSelect={() => {}} />
+            </div>
+            <WelcomeScreen
+              appName="ide-components"
+              actions={[{ id: "open", label: "Open folder…", hint: "Ctrl+O", onRun: () => {} }, { id: "new", label: "New file", onRun: () => {} }]}
+              recent={[{ id: "r1", name: "api-server", path: "~/code/api-server" }]}
+              className="h-auto py-8"
+            />
+            {showFloat && (
+              <FloatingPanel title="Problems" initialX={40} initialY={40} width={260} height={130} onClose={() => setShowFloat(false)}>
+                <p className="text-xs">1 error, 1 warning</p>
+              </FloatingPanel>
+            )}
+          </div>
+        </Workbench>
+      </div>
+      <NotificationCenter
+        open={notesOpen}
+        onOpenChange={setNotesOpen}
+        notifications={notes}
+        onDismiss={(id) => setNotes((n) => n.filter((x) => x.id !== id))}
+        onClearAll={() => setNotes([])}
+      />
+      <div className="text-xs text-muted-foreground">{dock !== "bottom" ? `Panel docked ${dock}.` : "Panel docked at the bottom."} Drag the Problems window by its header.</div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -959,6 +1059,26 @@ const SECTIONS: SectionDoc[] = [
       { name: "Popover, Accordion, Table, Tabs, ToggleGroup", type: "shadcn primitives", description: "Re-exported from the shadcn/ui components in src/components/ui." },
     ],
     example: <Level2Example />,
+  },
+  {
+    id: "level-3",
+    title: "Layout",
+    summary:
+      "IDE shell pieces: Workbench (the frame), TitleBar, ActivityBar, Toolbar, Sidebar, Panel and DockPanel, FloatingPanel, TabOverflow, WelcomeScreen, WorkspaceSwitcher, and NotificationCenter. Each region is optional, so you can leave out what an app does not need.",
+    props: [
+      { name: "Workbench", type: "{ titleBar?, activityBar?, sidebar?, panel?, statusBar?, secondarySidebar?, children }", description: "Places the regions around the editor. Missing regions are not drawn." },
+      { name: "TitleBar", type: "{ title, project?, leading?, trailing? }", description: "Window title bar with slots at each end." },
+      { name: "ActivityBar", type: "{ items, bottomItems?, activeId, onSelect }", description: "Icon navigation with optional count badges." },
+      { name: "Toolbar", type: "{ actions, align? }", description: "Row of icon actions; a \"separator\" entry adds a divider." },
+      { name: "Sidebar, PanelHeader", type: "{ title, actions?, children } / { title, actions?, onClose? }", description: "Titled regions with an action slot." },
+      { name: "Panel, DockPanel", type: "{ title, dock?, onDock?, onClose? }", description: "Tool area that can move between the bottom and the sides." },
+      { name: "FloatingPanel", type: "{ title, initialX?, initialY?, width?, height? }", description: "Tool window dragged by its header." },
+      { name: "TabOverflow", type: "{ hidden, activeId, onSelect }", description: "Menu that lists tabs scrolled out of view. Renders nothing when there are none." },
+      { name: "WelcomeScreen", type: "{ appName, actions, recent?, onOpenRecent? }", description: "Start page with actions and recent projects." },
+      { name: "WorkspaceSwitcher", type: "{ workspaces, activeId, onSwitch, onNew? }", description: "Dropdown to change project." },
+      { name: "NotificationCenter, NotificationBell", type: "{ notifications, open, onOpenChange, onDismiss, onClearAll } / { count, onClick }", description: "Side list of messages with dismiss and clear all, plus a bell with an unread count." },
+    ],
+    example: <Level3Example />,
   },
 ];
 

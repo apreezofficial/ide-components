@@ -67,3 +67,5 @@ export * from "./ColorPicker";
 export * from "./ShortcutRecorder";
 export * from "./StateViews";
 export * from "./Level2";
+export * from "./Workbench";
+export * from "./Chrome";
