@@ -1,5 +1,33 @@
 import { useState, type ReactNode } from "react";
 import {
+  BreakpointList,
+  CallStack,
+  DebugConsole,
+  DiagnosticsPanel,
+  DiffEditor,
+  FileExplorer,
+  FindReplace,
+  HexViewer,
+  JSONViewer,
+  LogViewer,
+  MarkdownPreview,
+  OutlineView,
+  OutputPanel,
+  SearchResult,
+  SymbolPicker,
+  TaskRunner,
+  TerminalOutput,
+  TerminalTabs,
+  VariableInspector,
+  WatchExpression,
+  DebugLine,
+  FileIcon,
+  FileTreeItem,
+  ImagePreview,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   ActivityBar,
   DockPanel,
   FloatingPanel,
@@ -787,6 +815,85 @@ function Level3Example() {
   );
 }
 
+function Level4Example() {
+  const [text, setText] = useState("const greeting = 'hello';\nconst name = 'world';\nconsole.log(greeting, name);");
+  const [watches, setWatches] = useState([{ id: "w1", expression: "name", value: "world" }]);
+  const [bps, setBps] = useState([{ id: "b1", file: "main.ts", line: 3, enabled: true }]);
+  const [debugLines, setDebugLines] = useState<DebugLine[]>([{ id: "d0", kind: "output", text: "Debugger attached." }]);
+  const [term, setTerm] = useState("t1");
+  const [selected, setSelected] = useState<string | null>(null);
+  const original = "line one\nline two\nline three";
+  const modified = "line one\nline 2\nline three\nline four";
+  const md = "# Notes\n\nSome **bold** text and `code`.\n\n- first item\n- [docs](https://example.com)\n\n```\nnpm run build\n```";
+  const bytes = new TextEncoder().encode("IDE\x00\x01 hello, bytes!\nsecond row");
+  return (
+    <Tabs defaultValue="explorer" className="rounded-lg border bg-card p-4">
+      <TabsList>
+        <TabsTrigger value="explorer">Explorer</TabsTrigger>
+        <TabsTrigger value="search">Search</TabsTrigger>
+        <TabsTrigger value="problems">Problems</TabsTrigger>
+        <TabsTrigger value="terminal">Terminal</TabsTrigger>
+        <TabsTrigger value="tasks">Tasks</TabsTrigger>
+        <TabsTrigger value="debug">Debug</TabsTrigger>
+        <TabsTrigger value="viewers">Viewers</TabsTrigger>
+      </TabsList>
+      <TabsContent value="explorer" className="grid gap-4 pt-3 sm:grid-cols-2">
+        <FileExplorer
+          title="Project"
+          selectedPath={selected}
+          onOpen={(e) => setSelected(e.path)}
+          defaultExpandedPaths={["src"]}
+          entries={[
+            { path: "src", name: "src", kind: "folder", children: [{ path: "src/main.ts", name: "main.ts", kind: "file" }, { path: "src/utils.ts", name: "utils.ts", kind: "file" }] },
+            { path: "README.md", name: "README.md", kind: "file" },
+            { path: "dist", name: "dist", kind: "symlink" },
+          ]}
+        />
+        <div className="flex flex-col gap-2">
+          <FileTreeItem name="main.ts" kind="file" status="modified" />
+          <FileTreeItem name="new-file.ts" kind="file" status="untracked" />
+          <FileTreeItem name="assets" kind="folder" open />
+          <div className="flex gap-3 text-xs text-muted-foreground"><FileIcon name="data.json" /> json <FileIcon name="image.png" /> image</div>
+        </div>
+      </TabsContent>
+      <TabsContent value="search" className="grid gap-4 pt-3">
+        <FindReplace text={text} onReplace={setText} />
+        <SearchResult file="src/main.ts" line={1} lineText="const greeting = 'hello';" range={[6, 14]} />
+        <OutlineView symbols={[{ id: "f", name: "greet", kind: "function", line: 3, children: [{ id: "v", name: "name", kind: "variable", line: 4 }] }]} />
+        <SymbolPicker symbols={[{ id: "f", name: "greet", kind: "function", line: 3 }, { id: "c", name: "Store", kind: "class", line: 10 }]} onPick={() => {}} />
+      </TabsContent>
+      <TabsContent value="problems" className="pt-3">
+        <DiagnosticsPanel diagnostics={[{ id: "1", severity: "error", message: "Type 'number' is not assignable to type 'string'.", file: "src/main.ts", line: 7, column: 3 }, { id: "2", severity: "warning", message: "'name' is declared but never used.", file: "src/utils.ts", line: 12 }]} />
+      </TabsContent>
+      <TabsContent value="terminal" className="grid gap-3 pt-3">
+        <TerminalTabs sessions={[{ id: "t1", title: "zsh", running: true }, { id: "t2", title: "node" }]} activeId={term} onSelect={setTerm} onNew={() => {}} onClose={() => {}} />
+        <TerminalOutput text={"\x1b[32m✔\x1b[0m build ok\n\x1b[33m⚠\x1b[0m 1 warning\n\x1b[31m✖\x1b[0m 1 error"} />
+        <OutputPanel channels={[{ id: "build", name: "Build", text: "compiling…\ndone" }, { id: "log", name: "Log", text: "ready" }]} />
+      </TabsContent>
+      <TabsContent value="tasks" className="pt-3">
+        <TaskRunner tasks={[{ id: "build", label: "Build", command: "npm run build" }, { id: "test", label: "Test", command: "npm test" }]} states={{ build: "passed", test: "failed" }} onRun={() => {}} />
+      </TabsContent>
+      <TabsContent value="debug" className="grid gap-4 pt-3 sm:grid-cols-2">
+        <DebugConsole lines={debugLines} onEvaluate={(expr) => setDebugLines((l) => [...l, { id: crypto.randomUUID(), kind: "input", text: expr }, { id: crypto.randomUUID(), kind: "output", text: `→ ${expr}` }])} />
+        <div className="grid gap-4">
+          <VariableInspector variables={{ greeting: "hello", count: 2, user: { name: "Ada" } }} />
+          <CallStack frames={[{ id: "f1", name: "greet", file: "src/main.ts", line: 3 }, { id: "f2", name: "main", file: "src/main.ts", line: 9 }]} activeId="f1" />
+        </div>
+        <BreakpointList breakpoints={bps} onToggle={(id) => setBps((b) => b.map((x) => (x.id === id ? { ...x, enabled: !x.enabled } : x)))} onRemove={(id) => setBps((b) => b.filter((x) => x.id !== id))} />
+        <WatchExpression watches={watches} onAdd={(e) => setWatches((w) => [...w, { id: crypto.randomUUID(), expression: e, value: e }])} onRemove={(id) => setWatches((w) => w.filter((x) => x.id !== id))} />
+      </TabsContent>
+      <TabsContent value="viewers" className="grid gap-4 pt-3">
+        <JSONViewer value={{ name: "ide", tags: ["ts", "react"], version: 1, nested: { ok: true } }} />
+        <HexViewer bytes={bytes} />
+        <MarkdownPreview source={md} />
+        <LogViewer entries={[{ id: "1", time: "09:01", level: "info", message: "Server started" }, { id: "2", time: "09:02", level: "warn", message: "Slow query" }, { id: "3", time: "09:03", level: "error", message: "Connection refused" }]} />
+        <DiffEditor original={original} modified={modified} />
+        <ImagePreview src="/favicon.svg" alt="Sample image" className="h-40" />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1079,6 +1186,32 @@ const SECTIONS: SectionDoc[] = [
       { name: "NotificationCenter, NotificationBell", type: "{ notifications, open, onOpenChange, onDismiss, onClearAll } / { count, onClick }", description: "Side list of messages with dismiss and clear all, plus a bell with an unread count." },
     ],
     example: <Level3Example />,
+  },
+  {
+    id: "level-4",
+    title: "Developer tools",
+    summary:
+      "Components for the editing and debugging tools: explorer and file icons, find and replace, search results, outline and symbol picker, diagnostics, terminal tabs and output, task runner, debug console, breakpoints, call stack, variables and watches, plus viewers for JSON, hex, Markdown, logs, images, and line diffs.",
+    props: [
+      { name: "FileExplorer", type: "{ entries, selectedPath?, onOpen?, defaultExpandedPaths? }", description: "Project tree with file icons. Folders expand; files open." },
+      { name: "FileIcon, FileTreeItem", type: "{ name, kind } / { name, kind, status?, selected? }", description: "Icon chosen from the file extension, and a row with a git status dot." },
+      { name: "FindReplace", type: "{ text, onReplace, onFocusMatch? }", description: "Find, replace one, or replace all inside a text. Enter moves to the next match." },
+      { name: "SearchResult", type: "{ file, line, lineText, range, onOpen? }", description: "A search hit with the match highlighted." },
+      { name: "OutlineView, SymbolPicker", type: "{ symbols, onSelect? } / { symbols, onPick }", description: "Symbols in a file as a tree, and a type-to-jump picker." },
+      { name: "DiagnosticsPanel, DiagnosticItem", type: "{ diagnostics, onOpen? }", description: "Errors and warnings with counts." },
+      { name: "TerminalTabs, TerminalOutput", type: "{ sessions, activeId, onSelect, onNew?, onClose? } / { text }", description: "Shell session tabs, and output with ANSI colors." },
+      { name: "OutputPanel", type: "{ channels }", description: "Output by channel, such as Build or Log." },
+      { name: "TaskRunner", type: "{ tasks, states, onRun, onStop? }", description: "Run project tasks and show each state." },
+      { name: "DebugConsole", type: "{ lines, onEvaluate }", description: "Expression input with history on ArrowUp." },
+      { name: "BreakpointList, CallStack", type: "{ breakpoints, onToggle, onRemove } / { frames, activeId?, onSelect? }", description: "Breakpoints you can toggle and remove, and the frames while paused." },
+      { name: "VariableInspector, WatchExpression", type: "{ variables } / { watches, onAdd, onRemove }", description: "Variables as a JSON tree, and watched expressions." },
+      { name: "JSONViewer, HexViewer", type: "{ value } / { bytes }", description: "Collapsible JSON, and offset, hex and ASCII columns." },
+      { name: "MarkdownPreview", type: "{ source }", description: "Headings, lists, code, emphasis, and links. Text is escaped, never raw HTML." },
+      { name: "LogViewer", type: "{ entries }", description: "Log lines filtered by level and text." },
+      { name: "DiffEditor", type: "{ original, modified }", description: "Line diff with added and removed lines highlighted." },
+      { name: "ImagePreview", type: "{ src, alt }", description: "Image with a zoom control and its pixel size." },
+    ],
+    example: <Level4Example />,
   },
 ];
 
