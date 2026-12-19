@@ -80,6 +80,7 @@ export function TabBar({
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     if (!acceptsDrop(e)) return;
     e.preventDefault();
+    e.stopPropagation(); // Keep the group's edge-drop logic out of tab reordering.
     e.dataTransfer.dropEffect = "move";
     setDropIndex(dropIndexFromX(e.currentTarget, e.clientX));
   };
@@ -87,6 +88,7 @@ export function TabBar({
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     if (!acceptsDrop(e)) return;
     e.preventDefault();
+    e.stopPropagation();
     const raw = e.dataTransfer.getData(TAB_DRAG_TYPE);
     const index = dropIndex ?? dropIndexFromX(e.currentTarget, e.clientX);
     reset();

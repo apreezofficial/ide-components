@@ -1,5 +1,17 @@
 export { SplitPane, type SplitPaneProps } from "./SplitPane";
-export { TabBar, type TabBarProps, type EditorTab } from "./TabBar";
+export {
+  TabBar,
+  TAB_DRAG_TYPE,
+  type TabBarProps,
+  type EditorTab,
+  type TabDragPayload,
+} from "./TabBar";
+export {
+  TabGroups,
+  type TabGroupsProps,
+  type EditorDocument,
+  type OpenRequest,
+} from "./TabGroups";
 export {
   FileTree,
   resolveType,
