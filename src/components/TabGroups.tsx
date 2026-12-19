@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState, type DragEvent } from "react";
 import { CodeEditor, type CursorPosition } from "./CodeEditor";
+import type { LineNumberMode } from "./LineNumbers";
 import { languageFor } from "./highlight";
 import {
   TAB_DRAG_TYPE,
@@ -31,6 +32,16 @@ export interface EditorOptions {
   fontSize?: number;
   lineNumbers?: boolean;
   activeLine?: boolean;
+  /** "absolute" (default) or "relative" line numbers. */
+  lineNumberMode?: LineNumberMode;
+  /** Show the minimap beside each editor. Default false. */
+  minimap?: boolean;
+  /** Fold blocks by indentation. Default false. */
+  folding?: boolean;
+  /** Suggest words while typing. Default false. */
+  autocomplete?: boolean;
+  /** Keywords suggested first when autocomplete is on. */
+  completions?: readonly string[];
 }
 
 export interface TabGroupsProps {
@@ -363,6 +374,11 @@ export function TabGroups({
                   fontSize={editor.fontSize}
                   lineNumbers={editor.lineNumbers}
                   activeLine={editor.activeLine}
+                  lineNumberMode={editor.lineNumberMode}
+                  minimap={editor.minimap}
+                  folding={editor.folding}
+                  autocomplete={editor.autocomplete}
+                  completions={editor.completions}
                   revealLine={
                     reveal && reveal.docId === group.activeId
                       ? { line: reveal.line, nonce: reveal.nonce }

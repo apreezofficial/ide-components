@@ -275,7 +275,12 @@ function TabGroupsExample() {
             }
           />
         </div>
-        <TabGroups documents={TAB_DOCS} initialOpenIds={["src/main.ts"]} open={request} />
+        <TabGroups
+          documents={TAB_DOCS}
+          initialOpenIds={["src/main.ts"]}
+          open={request}
+          editor={{ minimap: true, folding: true, autocomplete: true, completions: TS_KEYWORDS, lineNumberMode: "relative" }}
+        />
       </SplitPane>
     </div>
   );
@@ -1209,7 +1214,7 @@ const SECTIONS: SectionDoc[] = [
       { name: "onChange", type: "(docId, content) => void", description: "Called on every edit." },
       { name: "onActiveChange", type: "(docId | null) => void", description: "Called when the focused file changes." },
       { name: "onCursorChange", type: "(docId, position) => void", description: "Called when the caret moves." },
-      { name: "editor", type: "EditorOptions", description: "tabSize, fontSize, lineNumbers, activeLine for every group." },
+      { name: "editor", type: "EditorOptions", description: "tabSize, fontSize, lineNumbers, activeLine, lineNumberMode, minimap, folding, autocomplete and completions for every group." },
     ],
     example: <TabGroupsExample />,
   },
