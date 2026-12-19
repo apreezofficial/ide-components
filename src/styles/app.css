@@ -1418,3 +1418,46 @@ body {
   opacity: 0.6;
   cursor: progress;
 }
+
+/* ---------- Docs: buttons, IDE sidebar body ---------- */
+.docs__buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.docs__button {
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.docs__button:hover {
+  border-color: var(--accent);
+}
+
+.docs__muted-inline {
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.ide__sidebar-body {
+  padding: 4px 8px 12px;
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+}
+
+.ide__activity-spacer {
+  flex: 1;
+}
+
+.ide__explorer {
+  display: flex;
+  flex-direction: column;
+}

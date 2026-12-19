@@ -1,20 +1,55 @@
 import { useState, type ReactNode } from "react";
 import {
   CodeEditor,
+  CommandPalette,
   FileTree,
+  LoginDialog,
+  Modal,
+  Drawer,
+  SearchPanel,
   SplitPane,
   StatusBar,
   TabBar,
-  Terminal,
   TabGroups,
+  Terminal,
   resolveType,
   type EditorDocument,
-  type OpenRequest,
+  type EditorTab,
   type FileNode,
   type FileTreeVariant,
+  type LoginValues,
+  type OpenRequest,
+  type PaletteItem,
+  type TabDragPayload,
   type TerminalLine,
 } from "../components";
+import { SettingsDrawer } from "../settings";
 import { THEMES, ThemePicker, useTheme, type ThemeId } from "../theme";
+import { DEEP_TREE, INITIAL_DOCS, TREE } from "./fixtures";
+import { FullIdeExample } from "./FullIde";
+
+// ---------- Shared helpers ----------
+
+let lineId = 0;
+const line = (text: string, kind: TerminalLine["kind"] = "output"): TerminalLine => ({
+  id: lineId++,
+  text,
+  kind,
+});
+
+interface PropDoc {
+  name: string;
+  type: string;
+  description: string;
+}
+
+interface SectionDoc {
+  id: string;
+  title: string;
+  summary: string;
+  props: PropDoc[];
+  example: ReactNode;
+}
 
 function ThemeGallery() {
   const { themeId, setThemeId } = useTheme();
@@ -42,81 +77,62 @@ function ThemeGallery() {
   );
 }
 
-interface PropDoc {
-  name: string;
-  type: string;
-  description: string;
-}
-
-interface SectionDoc {
-  id: string;
-  title: string;
-  summary: string;
-  props: PropDoc[];
-  example: ReactNode;
-}
-
-const TREE: FileNode[] = [
-  {
-    name: "src",
-    path: "src",
-    children: [
-      { name: "main.ts", path: "src/main.ts" },
-      { name: "utils.ts", path: "src/utils.ts" },
-    ],
-  },
-  { name: "README.md", path: "README.md" },
-  { name: "docs", path: "docs", type: "folder", children: [] },
-  { name: "current.ts", path: "current.ts", type: "symlink" },
-];
+// ---------- Examples ----------
 
 function SplitPaneExample() {
   return (
     <div className="docs__box docs__box--short">
       <SplitPane initialSize={120} minSize={60}>
         <div className="docs__pad">Left pane</div>
-        <div className="docs__pad">Right pane. Drag the divider.</div>
+        <div className="docs__pad">Right pane. Drag the divider, or focus it and use the arrow keys.</div>
       </SplitPane>
     </div>
   );
 }
 
 function TabBarExample() {
-  const [tabs, setTabs] = useState([
+  const [tabs, setTabs] = useState<EditorTab[]>([
     { id: "a", title: "main.ts" },
     { id: "b", title: "utils.ts", dirty: true },
-    { id: "c", title: "README.md" },
+    { id: "c", title: "README.md", preview: true },
   ]);
   const [active, setActive] = useState<string | null>("a");
+
+  // Standalone bar: a drop reorders the tabs.
+  const moveTab = (payload: TabDragPayload, toIndex: number) => {
+    setTabs((list) => {
+      const from = list.findIndex((t) => t.id === payload.tabId);
+      if (from === -1) return list;
+      const next = [...list];
+      const [moved] = next.splice(from, 1);
+      next.splice(from < toIndex ? toIndex - 1 : toIndex, 0, moved);
+      return next;
+    });
+  };
+
   return (
     <div className="docs__box docs__box--short">
       <TabBar
         tabs={tabs}
         activeId={active}
         onSelect={setActive}
+        onMoveTab={moveTab}
+        onPin={(id) =>
+          setTabs((list) => list.map((t) => (t.id === id ? { ...t, preview: false } : t)))
+        }
         onClose={(id) => {
           setTabs((t) => t.filter((x) => x.id !== id));
           setActive((cur) => (cur === id ? null : cur));
         }}
       />
-      <div className="docs__pad">Active: {active ?? "none"}</div>
+      <div className="docs__pad docs__muted">
+        Drag tabs to reorder. Double-click the italic preview tab to keep it open.
+      </div>
     </div>
   );
 }
 
-const TAB_DOCS: EditorDocument[] = [
-  {
-    id: "src/main.ts",
-    title: "main.ts",
-    content: "export function greet(name: string) {\n  return `Hello, ${name}`;\n}\n",
-  },
-  {
-    id: "src/utils.ts",
-    title: "utils.ts",
-    content: "export const sum = (a: number, b: number) => a + b;\n",
-  },
-  { id: "README.md", title: "README.md", content: "# Demo\n\nSplit me!\n" },
-];
+const TAB_DOCS: EditorDocument[] = INITIAL_DOCS;
 
 function TabGroupsExample() {
   const [request, setRequest] = useState<OpenRequest | null>(null);
@@ -134,133 +150,6 @@ function TabGroupsExample() {
         </div>
         <TabGroups documents={TAB_DOCS} initialOpenIds={["src/main.ts"]} open={request} />
       </SplitPane>
-    </div>
-  );
-}
-
-const LANGUAGE_BY_EXT: Record<string, string> = {
-  ts: "TypeScript",
-  md: "Markdown",
-};
-
-function languageOf(id: string | null): string {
-  if (!id) return "Plain Text";
-  const ext = id.split(".").pop() ?? "";
-  return LANGUAGE_BY_EXT[ext] ?? "Plain Text";
-}
-
-const ICON_EXPLORER = (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-    <path d="M4 5h6l2 2h8v12H4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
-
-const ICON_TERMINAL = (
-  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M7 9l3 3-3 3M12 15h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-function IdeExample() {
-  const [explorerOpen, setExplorerOpen] = useState(true);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [request, setRequest] = useState<OpenRequest | null>(null);
-  const [activeDoc, setActiveDoc] = useState<string | null>("src/main.ts");
-  const [cursor, setCursor] = useState({ line: 1, column: 1, selected: 0 });
-  const [termLines, setTermLines] = useState<TerminalLine[]>([
-    line("Type help for commands."),
-  ]);
-
-  const runCommand = (command: string) => {
-    const [cmd, ...args] = command.split(" ");
-    const out = [line(`$ ${command}`, "input")];
-    if (cmd === "help") out.push(line("Commands: help, ls, echo <text>, clear"));
-    else if (cmd === "ls") out.push(line(TAB_DOCS.map((d) => d.id).join("  ")));
-    else if (cmd === "echo") out.push(line(args.join(" ")));
-    else out.push(line(`command not found: ${cmd}`, "error"));
-    setTermLines((prev) => [...prev, ...out]);
-  };
-
-  const explorer = (
-    <aside className="ide__explorer" aria-label="Explorer">
-      <div className="ide__panel-title">Explorer</div>
-      <FileTree
-        nodes={TREE}
-        selectedPath={activeDoc}
-        onSelect={(node) => setRequest({ docId: node.path, preview: true, nonce: Math.random() })}
-      />
-    </aside>
-  );
-
-  const editors = (
-    <TabGroups
-      documents={TAB_DOCS}
-      initialOpenIds={["src/main.ts"]}
-      open={request}
-      onActiveChange={setActiveDoc}
-      onCursorChange={(_, pos) => setCursor(pos)}
-    />
-  );
-
-  const main = (
-    <div className="ide__main">
-      {panelOpen ? (
-        <SplitPane direction="vertical" initialSize={300} minSize={90}>
-          <div className="ide__editors">{editors}</div>
-          <Terminal lines={termLines} onCommand={runCommand} onClear={() => setTermLines([])} />
-        </SplitPane>
-      ) : (
-        <div className="ide__editors">{editors}</div>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="ide">
-      <div className="ide__body">
-        <nav className="ide__activity" aria-label="Views">
-          <button
-            type="button"
-            className="ide__activity-btn"
-            aria-pressed={explorerOpen}
-            aria-label="Toggle explorer"
-            title="Explorer"
-            onClick={() => setExplorerOpen((o) => !o)}
-          >
-            {ICON_EXPLORER}
-          </button>
-          <button
-            type="button"
-            className="ide__activity-btn"
-            aria-pressed={panelOpen}
-            aria-label="Toggle terminal"
-            title="Terminal"
-            onClick={() => setPanelOpen((o) => !o)}
-          >
-            {ICON_TERMINAL}
-          </button>
-        </nav>
-
-        {explorerOpen ? (
-          <SplitPane initialSize={200} minSize={120}>
-            {explorer}
-            {main}
-          </SplitPane>
-        ) : (
-          main
-        )}
-      </div>
-
-      <StatusBar
-        items={[
-          { id: "branch", label: "main" },
-          { id: "file", label: activeDoc ?? "No file open" },
-          { id: "pos", label: `Ln ${cursor.line}, Col ${cursor.column}${cursor.selected ? ` (${cursor.selected} selected)` : ""}`, align: "right" },
-          { id: "spaces", label: "Spaces: 2", align: "right" },
-          { id: "lang", label: languageOf(activeDoc), align: "right" },
-        ]}
-      />
     </div>
   );
 }
@@ -292,7 +181,7 @@ function FileTreeExample() {
             <div className="docs__pad docs__muted">
               {picked
                 ? `Selected ${picked.path} (type: ${resolveType(picked)})`
-                : "Click a folder to expand it, or a file to select it."}
+                : "Click a folder to expand it, or a file to select it. Arrow keys move between rows."}
             </div>
           </div>
         </div>
@@ -301,87 +190,13 @@ function FileTreeExample() {
   );
 }
 
-const DEEP_TREE: FileNode[] = [
-  {
-    name: "app",
-    path: "app",
-    children: [
-      {
-        name: "(auth)",
-        path: "app/(auth)",
-        children: [
-          {
-            name: "login",
-            path: "app/(auth)/login",
-            children: [
-              { name: "page.tsx", path: "app/(auth)/login/page.tsx" },
-              { name: "actions.ts", path: "app/(auth)/login/actions.ts" },
-            ],
-          },
-        ],
-      },
-      {
-        name: "dashboard",
-        path: "app/dashboard",
-        children: [
-          {
-            name: "settings",
-            path: "app/dashboard/settings",
-            children: [
-              {
-                name: "profile",
-                path: "app/dashboard/settings/profile",
-                children: [
-                  {
-                    name: "avatar.png",
-                    path: "app/dashboard/settings/profile/avatar.png",
-                    type: "file",
-                  },
-                  {
-                    name: "page.tsx",
-                    path: "app/dashboard/settings/profile/page.tsx",
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-      { name: "layout.tsx", path: "app/layout.tsx" },
-    ],
-  },
-  {
-    name: "components",
-    path: "components",
-    children: [
-      {
-        name: "ui",
-        path: "components/ui",
-        children: [
-          {
-            name: "button",
-            path: "components/ui/button",
-            children: [
-              { name: "index.tsx", path: "components/ui/button/index.tsx" },
-              { name: "button.css", path: "components/ui/button/button.css" },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  { name: "package.json", path: "package.json" },
-];
-
 function NestedTreeExample() {
   const [selected, setSelected] = useState<string | null>(null);
   return (
     <div className="docs__variants">
       {(["default", "boxed"] as FileTreeVariant[]).map((v) => (
         <div key={v} className="docs__variant">
-          <div className="docs__variant-label">
-            variant="{v}" · defaultExpanded
-          </div>
+          <div className="docs__variant-label">variant="{v}" · defaultExpanded</div>
           <div className="docs__box">
             <div className="docs__explorer">
               <FileTree
@@ -406,24 +221,24 @@ function CodeEditorExample() {
   const [value, setValue] = useState(
     "export function greet(name: string) {\n  return `Hello, ${name}`;\n}\n",
   );
+  const [saved, setSaved] = useState<string | null>(null);
   return (
     <div className="docs__box docs__box--short">
-      <CodeEditor value={value} onChange={setValue} language="ts" />
+      <CodeEditor
+        value={value}
+        onChange={setValue}
+        language="ts"
+        onSave={() => setSaved(new Date().toLocaleTimeString())}
+      />
+      <div className="docs__pad docs__muted">
+        {saved ? `Saved at ${saved}` : "Syntax highlighted. Tab indents, Ctrl/Cmd+S saves."}
+      </div>
     </div>
   );
 }
 
-let lineId = 0;
-const line = (text: string, kind: TerminalLine["kind"] = "output"): TerminalLine => ({
-  id: lineId++,
-  text,
-  kind,
-});
-
 function TerminalExample() {
-  const [lines, setLines] = useState<TerminalLine[]>([
-    line("Try: help, echo hi, clear"),
-  ]);
+  const [lines, setLines] = useState<TerminalLine[]>([line("Try: help, echo hi, clear")]);
   const run = (command: string) => {
     const [cmd, ...args] = command.split(" ");
     if (cmd === "clear") return setLines([]);
@@ -435,7 +250,7 @@ function TerminalExample() {
   };
   return (
     <div className="docs__box docs__box--short">
-      <Terminal lines={lines} onCommand={run} />
+      <Terminal lines={lines} onCommand={run} onClear={() => setLines([])} />
     </div>
   );
 }
@@ -454,16 +269,116 @@ function StatusBarExample() {
   );
 }
 
+function OverlayExample() {
+  const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  return (
+    <div className="docs__pad">
+      <div className="docs__buttons">
+        <button type="button" className="docs__button" onClick={() => setModalOpen(true)}>
+          Open modal
+        </button>
+        <button type="button" className="docs__button" onClick={() => setDrawerOpen(true)}>
+          Open side drawer
+        </button>
+      </div>
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="A modal">
+        <p>Press Escape, click outside, or use the close button. Focus returns to the button.</p>
+      </Modal>
+      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="A side drawer" side="right">
+        <p>Drawers slide in from an edge. Use side="left" for the other side.</p>
+      </Drawer>
+    </div>
+  );
+}
+
+const PALETTE_ITEMS: PaletteItem[] = [
+  { id: "new", label: "New file", hint: "Ctrl+N", run: () => {} },
+  { id: "open", label: "Open file", hint: "Ctrl+O", run: () => {} },
+  { id: "save", label: "Save", hint: "Ctrl+S", run: () => {} },
+  { id: "theme", label: "Toggle theme", run: () => {} },
+];
+
+function CommandPaletteExample() {
+  const [open, setOpen] = useState(false);
+  const [lastRun, setLastRun] = useState<string | null>(null);
+  const items = PALETTE_ITEMS.map((i) => ({ ...i, run: () => setLastRun(i.label) }));
+  return (
+    <div className="docs__pad">
+      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+        Open command palette
+      </button>
+      <span className="docs__muted-inline">{lastRun ? ` Last command: ${lastRun}` : " Type to filter, arrows to move, Enter to run."}</span>
+      <CommandPalette open={open} onClose={() => setOpen(false)} items={items} />
+    </div>
+  );
+}
+
+function SearchPanelExample() {
+  const [opened, setOpened] = useState<string | null>(null);
+  return (
+    <div className="docs__box">
+      <div className="docs__pad">
+        <SearchPanel
+          documents={TAB_DOCS}
+          onOpenMatch={(docId, lineNo) => setOpened(`${docId}:${lineNo}`)}
+        />
+      </div>
+      <div className="docs__pad docs__muted">
+        {opened ? `Clicked ${opened}` : "Try “greet”. Match case and regex toggles are on the right."}
+      </div>
+    </div>
+  );
+}
+
+function SettingsExample() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="docs__pad">
+      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+        Open settings
+      </button>
+      <span className="docs__muted-inline"> Changes are saved in this browser.</span>
+      <SettingsDrawer open={open} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
+
+function LoginExample() {
+  const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState<string | null>(null);
+  const handleSubmit = async (values: LoginValues) => {
+    // Demo only: nothing is sent. Throw to show an error instead.
+    await new Promise((r) => setTimeout(r, 400));
+    setSignedIn(values.email);
+    setOpen(false);
+  };
+  return (
+    <div className="docs__pad">
+      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+        Open sign-in
+      </button>
+      <span className="docs__muted-inline">
+        {signedIn ? ` Signed in as ${signedIn} (demo, nothing was sent).` : " Demo only: no data leaves the page."}
+      </span>
+      <LoginDialog open={open} onClose={() => setOpen(false)} onSubmit={handleSubmit} />
+    </div>
+  );
+}
+
+// ---------- Sections ----------
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
     title: "SplitPane",
     summary:
-      "Two panes separated by a draggable handle. Stack them with direction=\"vertical\". The parent must give it a height or width.",
+      "Two panes separated by a draggable divider. Stack them with direction=\"vertical\". Focus the divider and use the arrow keys; double-click it to restore the starting size.",
     props: [
       { name: "direction", type: "\"horizontal\" | \"vertical\"", description: "Side by side (default) or stacked." },
       { name: "initialSize", type: "number", description: "Starting size in px of the first pane. Default 240." },
       { name: "minSize", type: "number", description: "Smallest size in px for either pane. Default 80." },
+      { name: "keyboardStep", type: "number", description: "Px per arrow-key press. Default 16." },
       { name: "children", type: "[ReactNode, ReactNode]", description: "Exactly two panes." },
     ],
     example: <SplitPaneExample />,
@@ -474,13 +389,12 @@ const SECTIONS: SectionDoc[] = [
     summary:
       "A row of open-file tabs. Drag tabs to reorder them. Tabs can be closed, previewed (italic, replaced by the next preview) and pinned with a double-click.",
     props: [
-      { name: "tabs", type: "EditorTab[]", description: "{ id, title, dirty? } for each open tab." },
+      { name: "tabs", type: "EditorTab[]", description: "{ id, title, dirty?, preview? } for each open tab." },
       { name: "activeId", type: "string | null", description: "The selected tab's id." },
       { name: "onSelect", type: "(id) => void", description: "Called when a tab is clicked." },
       { name: "onClose", type: "(id) => void", description: "Optional. Shows the close button." },
       { name: "onPin", type: "(id) => void", description: "Optional. Double-click keeps a preview tab open." },
       { name: "onMoveTab", type: "(payload, toIndex) => void", description: "Optional. Enables drag-to-reorder and drops from other groups." },
-      { name: "tab.preview", type: "boolean", description: "Shows the tab in italics as a preview." },
     ],
     example: <TabBarExample />,
   },
@@ -492,32 +406,26 @@ const SECTIONS: SectionDoc[] = [
     props: [
       { name: "documents", type: "EditorDocument[]", description: "{ id, title, content } for each file." },
       { name: "initialOpenIds", type: "string[]", description: "Files open at first, in the first group." },
-      { name: "open", type: "OpenRequest | null", description: "{ docId, preview?, nonce }. Change nonce to open a file from outside." },
+      { name: "open", type: "OpenRequest | null", description: "{ docId, preview?, line?, nonce }. Change nonce to open a file from outside." },
       { name: "onChange", type: "(docId, content) => void", description: "Called on every edit." },
+      { name: "onActiveChange", type: "(docId | null) => void", description: "Called when the focused file changes." },
+      { name: "onCursorChange", type: "(docId, position) => void", description: "Called when the caret moves." },
+      { name: "editor", type: "EditorOptions", description: "tabSize, fontSize, lineNumbers, activeLine for every group." },
     ],
     example: <TabGroupsExample />,
-  },
-  {
-    id: "ide",
-    title: "Full IDE",
-    summary:
-      "All the pieces together, the way a real editor lays them out: an activity bar, a resizable explorer, split editor groups, a terminal panel and a status bar that follows the caret.",
-    props: [
-      { name: "Composes", type: "SplitPane, FileTree, TabGroups, Terminal, StatusBar", description: "Wired so the explorer opens files, the status bar follows the caret, and the terminal runs demo commands." },
-    ],
-    example: <IdeExample />,
   },
   {
     id: "file-tree",
     title: "FileTree",
     summary:
-      "A nested explorer with three node types: folder (expands on click), file, and symlink. Omit type to infer folder or file from children.",
+      "A nested explorer with three node types: folder (expands on click), file, and symlink. Use the arrow keys to move between rows, Right to open a folder and Left to close it.",
     props: [
       { name: "nodes", type: "FileNode[]", description: "The top-level entries." },
       { name: "selectedPath", type: "string | null", description: "Path of the highlighted entry." },
       { name: "onSelect", type: "(node) => void", description: "Called for files and symlinks." },
       { name: "FileNode.type", type: "\"folder\" | \"file\" | \"symlink\"", description: "Optional. Defaults from children." },
       { name: "variant", type: "\"default\" | \"compact\" | \"boxed\"", description: "Visual style. Default \"default\"." },
+      { name: "defaultExpanded", type: "boolean", description: "Start every folder open. Default false." },
     ],
     example: (
       <>
@@ -531,13 +439,19 @@ const SECTIONS: SectionDoc[] = [
     id: "code-editor",
     title: "CodeEditor",
     summary:
-      "A plain-text editor with a line-number gutter. The Tab key inserts spaces instead of moving focus.",
+      "A code editor with a line-number gutter, syntax highlighting, and an active-line highlight. Tab and Shift+Tab indent and outdent, Enter keeps indentation, and Ctrl/Cmd+S saves.",
     props: [
       { name: "value", type: "string", description: "The text in the editor." },
       { name: "onChange", type: "(value) => void", description: "Called on every edit." },
+      { name: "language", type: "\"ts\" | \"js\" | \"json\" | \"md\" | \"plain\"", description: "Syntax colors. Default plain." },
+      { name: "onSave", type: "(value) => void", description: "Called on Ctrl/Cmd+S." },
+      { name: "onCursorChange", type: "(position) => void", description: "Line, column and selection size." },
+      { name: "revealLine", type: "{ line, nonce }", description: "Move the caret to a line." },
       { name: "readOnly", type: "boolean", description: "Disables editing. Default false." },
       { name: "tabSize", type: "number", description: "Spaces inserted by Tab. Default 2." },
-      { name: "placeholder", type: "string", description: "Shown when the editor is empty." },
+      { name: "fontSize", type: "number", description: "Font size in px. Default 13." },
+      { name: "lineNumbers", type: "boolean", description: "Show the gutter. Default true." },
+      { name: "activeLine", type: "boolean", description: "Highlight the caret's line. Default true." },
     ],
     example: <CodeEditorExample />,
   },
@@ -545,10 +459,11 @@ const SECTIONS: SectionDoc[] = [
     id: "terminal",
     title: "Terminal",
     summary:
-      "An output log with a command input at the bottom. You run the commands yourself in onCommand; it does not execute anything.",
+      "An output log with a command input. Up and Down recall earlier commands, and Ctrl+L clears the output. It does not run anything itself: your onCommand does.",
     props: [
       { name: "lines", type: "TerminalLine[]", description: "The output so far. Kind is input, output or error." },
       { name: "onCommand", type: "(command) => void", description: "Called with the text on Enter." },
+      { name: "onClear", type: "() => void", description: "Optional. Called on Ctrl+L." },
       { name: "prompt", type: "string", description: "Prompt symbol. Default \"$\"." },
     ],
     example: <TerminalExample />,
@@ -558,10 +473,87 @@ const SECTIONS: SectionDoc[] = [
     title: "StatusBar",
     summary:
       "A thin footer for status text. Items align left by default; set align=\"right\" to move one to the right.",
-    props: [
-      { name: "items", type: "StatusItem[]", description: "{ id, label, align? } for each item." },
-    ],
+    props: [{ name: "items", type: "StatusItem[]", description: "{ id, label, align? } for each item." }],
     example: <StatusBarExample />,
+  },
+  {
+    id: "overlays",
+    title: "Modal and Drawer",
+    summary:
+      "Popups. A Modal is a centered dialog; a Drawer slides in from a side. Both close on Escape or a click outside, trap Tab inside while open, and return focus when they close.",
+    props: [
+      { name: "open", type: "boolean", description: "Whether the popup is showing." },
+      { name: "onClose", type: "() => void", description: "Escape, the close button, or a click outside." },
+      { name: "title", type: "string", description: "Heading shown in the popup." },
+      { name: "width", type: "number", description: "Modal width in px. Default 440." },
+      { name: "side", type: "\"left\" | \"right\"", description: "Drawer edge. Default right." },
+    ],
+    example: <OverlayExample />,
+  },
+  {
+    id: "command-palette",
+    title: "CommandPalette",
+    summary:
+      "A search box over a list of commands. Matching is fuzzy: letters must appear in order, and word starts score higher. Ctrl+Shift+P opens it in the full IDE; Ctrl+P opens it as a file picker.",
+    props: [
+      { name: "open", type: "boolean", description: "Whether the palette is showing." },
+      { name: "onClose", type: "() => void", description: "Called after a command runs, or on Escape." },
+      { name: "items", type: "PaletteItem[]", description: "{ id, label, hint?, run } for each command." },
+      { name: "placeholder", type: "string", description: "Search box placeholder." },
+      { name: "title", type: "string", description: "Dialog title. Default \"Command palette\"." },
+    ],
+    example: <CommandPaletteExample />,
+  },
+  {
+    id: "search",
+    title: "SearchPanel",
+    summary:
+      "Find text across every document. Results are grouped by file; match case and regex are toggles. Clicking a result opens the file at that line.",
+    props: [
+      { name: "documents", type: "SearchDocument[]", description: "{ id, title, content } to search." },
+      { name: "onOpenMatch", type: "(docId, line) => void", description: "Called when a result is clicked." },
+      { name: "maxResults", type: "number", description: "Stop after this many results. Default 200." },
+    ],
+    example: <SearchPanelExample />,
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    summary:
+      "Editor settings in a side drawer: font size, tab size, line numbers, active-line highlight, the theme, and a reset button. SettingsProvider keeps them in local storage.",
+    props: [
+      { name: "SettingsProvider", type: "component", description: "Wrap the app once. Saves changes to local storage." },
+      { name: "useSettings()", type: "hook", description: "Returns { settings, update(patch), reset() }." },
+      { name: "SettingsDrawer", type: "component", description: "The settings panel. Takes open and onClose." },
+    ],
+    example: <SettingsExample />,
+  },
+  {
+    id: "login",
+    title: "LoginDialog",
+    summary:
+      "A sign-in form in a dialog. It validates the email and password length, shows errors from onSubmit, and disables the form while submitting. It sends nothing itself: your onSubmit decides what sign-in does.",
+    props: [
+      { name: "open", type: "boolean", description: "Whether the dialog is showing." },
+      { name: "onClose", type: "() => void", description: "Called on Escape or the close button." },
+      { name: "onSubmit", type: "(values) => Promise<void> | void", description: "Receives { email, password }. Throw an Error to show its message." },
+      { name: "minPasswordLength", type: "number", description: "Checked before onSubmit. Default 8." },
+    ],
+    example: <LoginExample />,
+  },
+  {
+    id: "ide",
+    title: "Full IDE",
+    summary:
+      "Everything together: an activity bar, an explorer or search sidebar, split editor groups, a terminal, a command palette, settings, and a sign-in dialog. Try Ctrl+Shift+P, Ctrl+P, Ctrl+Shift+F, Ctrl+, and Ctrl+`.",
+    props: [
+      {
+        name: "Composes",
+        type: "SplitPane, FileTree, SearchPanel, TabGroups, Terminal, StatusBar, CommandPalette, SettingsDrawer, LoginDialog",
+        description: "Wired so the explorer and search open files, the status bar follows the caret, and the palette runs the same commands as the buttons.",
+      },
+    ],
+    example: <FullIdeExample />,
   },
 ];
 
