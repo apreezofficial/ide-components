@@ -23,7 +23,20 @@ import {
   type TabDragPayload,
   type TerminalLine,
 } from "../components";
-import { SettingsDrawer } from "../settings";
+import { AI_MODELS, SettingsDialog, SettingsDrawer, useSettings, type SettingsLayout } from "../settings";
+import {
+  AiPanel,
+  Dropdown,
+  IconApple,
+  IconFile,
+  IconGithub,
+  IconGoogle,
+  IconMicrosoft,
+  ImportDialog,
+  MenuBar,
+  type AiRequest,
+  type AuthProvider,
+} from "../components";
 import { THEMES, ThemePicker, useTheme, type ThemeId } from "../theme";
 import { DEEP_TREE, INITIAL_DOCS, TREE } from "./fixtures";
 import { FullIdeExample } from "./FullIde";
@@ -331,37 +344,168 @@ function SearchPanelExample() {
   );
 }
 
+const SETTINGS_VARIANTS: { id: "drawer" | SettingsLayout; label: string; note: string }[] = [
+  { id: "drawer", label: "Side drawer", note: "Slides in from the right. Flat list." },
+  { id: "popup", label: "Popup", note: "A small centered dialog, sections stacked." },
+  { id: "sidenav", label: "Side navigation", note: "Wide dialog with section links on the left." },
+  { id: "fullpage", label: "Full page (75%)", note: "Covers the window; the layout is scaled to 75%." },
+];
+
 function SettingsExample() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"drawer" | SettingsLayout | null>(null);
+  const { settings } = useSettings();
   return (
     <div className="docs__pad">
-      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
-        Open settings
-      </button>
-      <span className="docs__muted-inline"> Changes are saved in this browser.</span>
-      <SettingsDrawer open={open} onClose={() => setOpen(false)} />
+      <div className="docs__buttons">
+        {SETTINGS_VARIANTS.map((v) => (
+          <button key={v.id} type="button" className="docs__button" onClick={() => setOpen(v.id)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      <p className="docs__muted-inline">
+        Current AI model: {AI_MODELS.find((m) => m.id === settings.ai.model)?.label}. Changes are saved in this browser.
+      </p>
+      <SettingsDrawer open={open === "drawer"} onClose={() => setOpen(null)} />
+      {open && open !== "drawer" && (
+        <SettingsDialog open layout={open} onClose={() => setOpen(null)} account={null} />
+      )}
     </div>
   );
 }
 
+const DEMO_PROVIDERS: AuthProvider[] = [
+  { id: "github", label: "Continue with GitHub", icon: <IconGithub size={18} />, run: () => wait() },
+  { id: "google", label: "Continue with Google", icon: <IconGoogle size={18} />, run: () => wait() },
+  { id: "apple", label: "Continue with Apple", icon: <IconApple size={18} />, run: () => wait() },
+  { id: "microsoft", label: "Continue with Microsoft", icon: <IconMicrosoft size={18} />, run: () => wait() },
+];
+
+function wait() {
+  return new Promise<void>((resolve) => setTimeout(resolve, 400));
+}
+
 function LoginExample() {
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(false);
   const [signedIn, setSignedIn] = useState<string | null>(null);
   const handleSubmit = async (values: LoginValues) => {
     // Demo only: nothing is sent. Throw to show an error instead.
-    await new Promise((r) => setTimeout(r, 400));
+    await wait();
     setSignedIn(values.email);
     setOpen(false);
   };
   return (
     <div className="docs__pad">
-      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
-        Open sign-in
-      </button>
+      <div className="docs__buttons">
+        <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+          Dialog with providers
+        </button>
+        <button type="button" className="docs__button" onClick={() => setPage((p) => !p)}>
+          {page ? "Hide" : "Show"} full-page variant
+        </button>
+      </div>
       <span className="docs__muted-inline">
         {signedIn ? ` Signed in as ${signedIn} (demo, nothing was sent).` : " Demo only: no data leaves the page."}
       </span>
-      <LoginDialog open={open} onClose={() => setOpen(false)} onSubmit={handleSubmit} />
+      <LoginDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        onSubmit={handleSubmit}
+        providers={DEMO_PROVIDERS}
+      />
+      {page && (
+        <div className="docs__box">
+          <LoginDialog
+            open
+            variant="page"
+            onClose={() => setPage(false)}
+            onSubmit={handleSubmit}
+            providers={DEMO_PROVIDERS.slice(0, 2)}
+            defaultMode="sign-up"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuExample() {
+  const [last, setLast] = useState("Nothing chosen yet");
+  const items = (group: string) => [
+    { id: `${group}-1`, label: "New file", hint: "Ctrl+N", icon: <IconFile size={14} />, run: () => setLast("New file") },
+    { id: `${group}-2`, label: "Show hidden", checked: true, run: () => setLast("Show hidden") },
+    { id: `${group}-sep`, label: "", separator: true },
+    { id: `${group}-3`, label: "Delete", danger: true, run: () => setLast("Delete") },
+    { id: `${group}-4`, label: "Locked", disabled: true, run: () => {} },
+  ];
+  return (
+    <div className="docs__pad">
+      <MenuBar
+        menus={[
+          { id: "file", label: "File", items: items("file") },
+          { id: "view", label: "View", items: items("view") },
+        ]}
+      />
+      <div className="docs__variants">
+        <Dropdown label="Options" items={items("opts")} />
+        <Dropdown label="Align right" items={items("right")} align="right" />
+      </div>
+      <p className="docs__muted-inline">Last chosen: {last}. Arrow keys move, Enter runs, Escape closes.</p>
+    </div>
+  );
+}
+
+function ImportExample() {
+  const [open, setOpen] = useState(false);
+  const [imported, setImported] = useState<string[]>([]);
+  return (
+    <div className="docs__pad">
+      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+        Import files
+      </button>
+      <span className="docs__muted-inline">
+        {imported.length ? ` Imported: ${imported.join(", ")}` : " Files are read in this browser and never uploaded."}
+      </span>
+      <ImportDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        onImport={(files) => setImported(files.map((f) => f.name))}
+      />
+    </div>
+  );
+}
+
+function AiExample() {
+  const [aiOpen, setAiOpen] = useState(true);
+  const [request, setRequest] = useState<AiRequest | null>(null);
+  const { settings } = useSettings();
+  return (
+    <div className="docs__box docs__box--short">
+      <div className="docs__buttons docs__pad">
+        <button
+          type="button"
+          className="docs__button"
+          onClick={() => setRequest({ prompt: "Explain this function.", nonce: Math.random() })}
+        >
+          Send a prompt
+        </button>
+        <button type="button" className="docs__button" onClick={() => setAiOpen((o) => !o)}>
+          {aiOpen ? "Hide" : "Show"} panel
+        </button>
+      </div>
+      {aiOpen && (
+        <AiPanel
+          modelLabel={AI_MODELS.find((m) => m.id === settings.ai.model)?.label}
+          contextLabel="src/main.ts"
+          request={request}
+          onClose={() => setAiOpen(false)}
+          onAsk={async (prompt) => {
+            await wait();
+            return `Demo reply. No model is connected, so nothing was sent. Your request: "${prompt}"`;
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -520,11 +664,13 @@ const SECTIONS: SectionDoc[] = [
     id: "settings",
     title: "Settings",
     summary:
-      "Editor settings in a side drawer: font size, tab size, line numbers, active-line highlight, the theme, and a reset button. SettingsProvider keeps them in local storage.",
+      "Editor settings in four layouts: a side drawer, a popup, a side-navigation dialog, and a full-page view scaled to 75%. Sections cover appearance, editor, the AI assistant (model, creativity, system prompt) and account. Everything is saved in this browser.",
     props: [
       { name: "SettingsProvider", type: "component", description: "Wrap the app once. Saves changes to local storage." },
       { name: "useSettings()", type: "hook", description: "Returns { settings, update(patch), reset() }." },
-      { name: "SettingsDrawer", type: "component", description: "The settings panel. Takes open and onClose." },
+      { name: "SettingsDrawer", type: "component", description: "Side drawer layout. Takes open and onClose." },
+      { name: "SettingsDialog", type: "component", description: "Takes layout: \"popup\" | \"sidenav\" | \"fullpage\", plus account, onSignIn and onSignOut." },
+      { name: "AI_MODELS", type: "constant", description: "The model choices offered in the AI section." },
     ],
     example: <SettingsExample />,
   },
@@ -532,14 +678,56 @@ const SECTIONS: SectionDoc[] = [
     id: "login",
     title: "LoginDialog",
     summary:
-      "A sign-in form in a dialog. It validates the email and password length, shows errors from onSubmit, and disables the form while submitting. It sends nothing itself: your onSubmit decides what sign-in does.",
+      "Sign-in with optional provider buttons (GitHub, Google and so on) above an email form. It switches between sign-in and create-account, validates input, and shows errors. It can sit in a dialog or fill a page. It sends nothing itself: your onSubmit and provider run functions decide what happens.",
     props: [
-      { name: "open", type: "boolean", description: "Whether the dialog is showing." },
-      { name: "onClose", type: "() => void", description: "Called on Escape or the close button." },
-      { name: "onSubmit", type: "(values) => Promise<void> | void", description: "Receives { email, password }. Throw an Error to show its message." },
+      { name: "open", type: "boolean", description: "Whether the dialog or page is showing." },
+      { name: "variant", type: "\"modal\" | \"page\"", description: "Dialog over the page, or a card that fills its container. Default modal." },
+      { name: "providers", type: "AuthProvider[]", description: "{ id, label, icon?, run } buttons above the form." },
+      { name: "onSubmit", type: "(values) => Promise<void> | void", description: "Receives { email, password, name?, mode }. Throw an Error to show its message." },
+      { name: "defaultMode / allowSignUp", type: "\"sign-in\" | \"sign-up\" / boolean", description: "Starting mode, and whether the switch link shows." },
       { name: "minPasswordLength", type: "number", description: "Checked before onSubmit. Default 8." },
     ],
     example: <LoginExample />,
+  },
+  {
+    id: "menus",
+    title: "Dropdown and MenuBar",
+    summary:
+      "A button that opens a menu of actions. MenuBar lays several of them out in a row, like File, Edit and View. Items can have icons, shortcut hints, check marks, separators, disabled and danger states.",
+    props: [
+      { name: "label", type: "ReactNode", description: "Text or icon on the trigger." },
+      { name: "items", type: "MenuItem[]", description: "{ id, label, hint?, icon?, disabled?, danger?, checked?, separator?, run? }." },
+      { name: "align", type: "\"left\" | \"right\"", description: "Which edge the menu lines up with. Default left." },
+      { name: "MenuBar menus", type: "{ id, label, items }[]", description: "The row of menus at the top of an IDE." },
+    ],
+    example: <MenuExample />,
+  },
+  {
+    id: "import",
+    title: "ImportDialog",
+    summary:
+      "Pick files from disk or drop them on the dialog, review the list, then import. Each file is read as text in the browser. Nothing is uploaded.",
+    props: [
+      { name: "open", type: "boolean", description: "Whether the dialog is showing." },
+      { name: "onImport", type: "(files: { name, content }[]) => void", description: "Receives the text of each chosen file." },
+      { name: "accept", type: "string", description: "File types to accept. Default common text and code files." },
+      { name: "maxBytes", type: "number", description: "Largest file accepted. Default 1 MB." },
+    ],
+    example: <ImportExample />,
+  },
+  {
+    id: "ai",
+    title: "AiPanel",
+    summary:
+      "A chat panel for an assistant. It shows the conversation and sends each prompt to the onAsk function you pass in. Nothing here calls a model by itself. Use the AI settings to choose the model and temperature.",
+    props: [
+      { name: "onAsk", type: "(prompt) => Promise<string>", description: "Sends one prompt and returns the reply. Throw to show an error." },
+      { name: "request", type: "{ prompt, nonce } | null", description: "A prompt to send from outside, such as an AI menu item. Change nonce to resend." },
+      { name: "contextLabel", type: "string | null", description: "Shown above the chat, for example the open file." },
+      { name: "modelLabel", type: "string", description: "Model name in the header." },
+      { name: "onClose", type: "() => void", description: "Called by the close button." },
+    ],
+    example: <AiExample />,
   },
   {
     id: "ide",

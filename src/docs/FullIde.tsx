@@ -1,23 +1,42 @@
-import { useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import {
+  AiPanel,
   CommandPalette,
   FileTree,
+  IconApple,
+  IconExplorer,
+  IconGithub,
+  IconGoogle,
+  IconMicrosoft,
+  IconSearch,
+  IconSparkle,
+  IconTerminal,
+  IconGear,
+  IconUser,
+  IconUpload,
+  ImportDialog,
   LoginDialog,
+  MenuBar,
   SearchPanel,
   SplitPane,
   StatusBar,
   TabGroups,
   Terminal,
+  type AiRequest,
+  type AuthProvider,
   type EditorDocument,
+  type ImportedFile,
   type LoginValues,
+  type MenuBarMenu,
   type OpenRequest,
   type PaletteItem,
   type TerminalLine,
 } from "../components";
-import { SettingsDrawer, useSettings } from "../settings";
+import { AI_MODELS, SettingsDialog, SettingsDrawer, useSettings, type SettingsLayout } from "../settings";
 import { INITIAL_DOCS, TREE } from "./fixtures";
 
 type View = "explorer" | "search" | null;
+type SettingsView = "drawer" | SettingsLayout;
 
 let lineSeq = 0;
 const outputLine = (text: string, kind: TerminalLine["kind"] = "output"): TerminalLine => ({
@@ -38,69 +57,39 @@ function languageName(docId: string | null): string {
   return LANGUAGE_NAMES[docId.split(".").pop() ?? ""] ?? "Plain Text";
 }
 
-/** Gear icon for the settings button. */
-const ICON_GEAR = (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    <path
-      d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const ICON_EXPLORER = (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <path d="M4 5h6l2 2h8v12H4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
-
-const ICON_SEARCH = (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M20 20l-4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
-
-const ICON_TERMINAL = (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M7 9l3 3-3 3M12 15h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const ICON_ACCOUNT = (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <circle cx="12" cy="9" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
+const SETTINGS_LABELS: Record<SettingsView, string> = {
+  drawer: "Side drawer",
+  popup: "Popup",
+  sidenav: "Side navigation",
+  fullpage: "Full page (75%)",
+};
 
 /**
- * A complete editor built from the library: activity bar, explorer or search
- * sidebar, split editor groups, a terminal panel, a command palette (Ctrl+Shift+P),
- * quick open (Ctrl+P), find in files (Ctrl+Shift+F), settings (Ctrl+,) and a
- * sign-in dialog. The sign-in here is a local demo: nothing is sent anywhere.
+ * A complete editor built from the library: a menu bar, activity bar, explorer
+ * or search sidebar, split editor groups, a terminal, an AI assistant panel,
+ * a command palette (Ctrl+Shift+P), quick open (Ctrl+P), find in files
+ * (Ctrl+Shift+F), settings (Ctrl+,) and sign-in. The AI and sign-in here are
+ * demos: nothing is sent anywhere.
  */
 export function FullIdeExample() {
   const { settings } = useSettings();
   const [docs, setDocs] = useState<EditorDocument[]>(INITIAL_DOCS);
   const [view, setView] = useState<View>("explorer");
   const [panelOpen, setPanelOpen] = useState(true);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMode, setPaletteMode] = useState<"commands" | "files">("commands");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsView, setSettingsView] = useState<SettingsView>("sidenav");
   const [loginOpen, setLoginOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [account, setAccount] = useState<string | null>(null);
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const [activeDoc, setActiveDoc] = useState<string | null>("src/main.ts");
   const [cursor, setCursor] = useState({ line: 1, column: 1, selected: 0 });
-  const [termLines, setTermLines] = useState<TerminalLine[]>([
-    outputLine("Type help for commands."),
-  ]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [termLines, setTermLines] = useState<TerminalLine[]>([outputLine("Type help for commands.")]);
 
   const openDoc = (docId: string, options: { preview?: boolean; line?: number } = {}) => {
     setRequest({ docId, preview: options.preview ?? false, line: options.line, nonce: Math.random() });
@@ -108,19 +97,48 @@ export function FullIdeExample() {
 
   const showSearch = () => setView("search");
 
+  const askAi = (prompt: string) => {
+    setAiOpen(true);
+    setAiRequest({ prompt, nonce: Math.random() });
+  };
+
+  const currentCode = () => docs.find((d) => d.id === activeDoc)?.content ?? "";
+  const aiAbout = (task: string) => askAi(`${task}\n\n\`\`\`\n${currentCode()}\n\`\`\``);
+
+  const openSettings = (layout: SettingsView) => {
+    setSettingsView(layout);
+    setSettingsOpen(true);
+  };
+
+  const importFiles = (files: ImportedFile[]) => {
+    setDocs((prev) => {
+      const next = [...prev];
+      for (const f of files) {
+        const existing = next.findIndex((d) => d.id === f.name);
+        if (existing >= 0) next[existing] = { ...next[existing], content: f.content };
+        else next.push({ id: f.name, title: f.name, content: f.content });
+      }
+      return next;
+    });
+    setNotice(`Imported ${files.length} file${files.length === 1 ? "" : "s"}`);
+    if (files[0]) openDoc(files[0].name);
+  };
+
+  const signOut = () => {
+    setAccount(null);
+    setNotice("Signed out");
+  };
+
   const commands: PaletteItem[] = [
-    {
-      id: "explorer",
-      label: "Show explorer",
-      hint: "Ctrl+Shift+E",
-      run: () => setView("explorer"),
-    },
+    { id: "explorer", label: "Show explorer", hint: "Ctrl+Shift+E", run: () => setView("explorer") },
     { id: "search", label: "Find in files", hint: "Ctrl+Shift+F", run: showSearch },
     { id: "terminal", label: "Toggle terminal", hint: "Ctrl+`", run: () => setPanelOpen((o) => !o) },
+    { id: "ai", label: "Toggle assistant", run: () => setAiOpen((o) => !o) },
+    { id: "import", label: "Import files…", run: () => setImportOpen(true) },
     { id: "clear", label: "Clear terminal", run: () => setTermLines([]) },
-    { id: "settings", label: "Open settings", hint: "Ctrl+,", run: () => setSettingsOpen(true) },
+    { id: "settings", label: "Open settings", hint: "Ctrl+,", run: () => openSettings(settingsView) },
     account
-      ? { id: "signout", label: "Sign out", run: () => setAccount(null) }
+      ? { id: "signout", label: "Sign out", run: signOut }
       : { id: "signin", label: "Sign in", run: () => setLoginOpen(true) },
   ];
 
@@ -130,6 +148,83 @@ export function FullIdeExample() {
     hint: languageName(d.id),
     run: () => openDoc(d.id),
   }));
+
+  const menus: MenuBarMenu[] = useMemo(
+    () => [
+      {
+        id: "file",
+        label: "File",
+        items: [
+          { id: "import", label: "Import files…", icon: <IconUpload size={14} />, run: () => setImportOpen(true) },
+          { id: "save", label: "Save", hint: "Ctrl+S", run: () => setNotice("Saved in this session") },
+          { id: "sep1", label: "", separator: true },
+          { id: "close", label: "Close panel", run: () => setPanelOpen(false) },
+        ],
+      },
+      {
+        id: "edit",
+        label: "Edit",
+        items: [
+          { id: "find", label: "Find in files", hint: "Ctrl+Shift+F", icon: <IconSearch size={14} />, run: showSearch },
+          { id: "clear", label: "Clear terminal", run: () => setTermLines([]) },
+        ],
+      },
+      {
+        id: "view",
+        label: "View",
+        items: [
+          { id: "explorer", label: "Explorer", icon: <IconExplorer size={14} />, checked: view === "explorer", run: () => setView("explorer") },
+          { id: "search", label: "Search", icon: <IconSearch size={14} />, checked: view === "search", run: showSearch },
+          { id: "terminal", label: "Terminal", hint: "Ctrl+`", icon: <IconTerminal size={14} />, checked: panelOpen, run: () => setPanelOpen((o) => !o) },
+          { id: "assistant", label: "Assistant", icon: <IconSparkle size={14} />, checked: aiOpen, run: () => setAiOpen((o) => !o) },
+        ],
+      },
+      {
+        id: "ai",
+        label: "AI",
+        items: [
+          { id: "ask", label: "Ask the assistant", icon: <IconSparkle size={14} />, run: () => setAiOpen(true) },
+          { id: "explain", label: "Explain this file", run: () => aiAbout("Explain what this file does.") },
+          { id: "fix", label: "Find problems in this file", run: () => aiAbout("List likely bugs or problems in this code.") },
+          { id: "tests", label: "Write tests for this file", run: () => aiAbout("Write unit tests for this code.") },
+          { id: "docs", label: "Write doc comments", run: () => aiAbout("Add doc comments to this code.") },
+          { id: "sep", label: "", separator: true },
+          {
+            id: "model",
+            label: "Model",
+            hint: AI_MODELS.find((m) => m.id === settings.ai.model)?.label,
+            run: () => openSettings(settingsView),
+          },
+        ],
+      },
+      {
+        id: "settings",
+        label: "Settings",
+        items: [
+          { id: "open", label: "Open settings", hint: "Ctrl+,", run: () => openSettings(settingsView) },
+          { id: "sep", label: "", separator: true },
+          ...(["drawer", "popup", "sidenav", "fullpage"] as SettingsView[]).map((layout) => ({
+            id: `layout-${layout}`,
+            label: `Show as ${SETTINGS_LABELS[layout].toLowerCase()}`,
+            checked: settingsView === layout,
+            run: () => openSettings(layout),
+          })),
+        ],
+      },
+      {
+        id: "account",
+        label: account ? account : "Account",
+        items: account
+          ? [{ id: "out", label: "Sign out", danger: true, run: signOut }]
+          : [
+              { id: "in", label: "Sign in…", icon: <IconUser size={14} />, run: () => setLoginOpen(true) },
+            ],
+      },
+    ],
+    // The menus read the current state, so they are rebuilt when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [docs, view, panelOpen, aiOpen, account, settingsView, activeDoc],
+  );
 
   const hotkeys = (e: KeyboardEvent<HTMLDivElement>) => {
     const mod = e.ctrlKey || e.metaKey;
@@ -148,7 +243,7 @@ export function FullIdeExample() {
       showSearch();
     } else if (key === ",") {
       e.preventDefault();
-      setSettingsOpen(true);
+      openSettings(settingsView);
     } else if (key === "`") {
       e.preventDefault();
       setPanelOpen((o) => !o);
@@ -171,11 +266,38 @@ export function FullIdeExample() {
     setTermLines((prev) => [...prev, ...out]);
   };
 
+  // Demo only: there is no server. The password is not stored or sent.
   const handleSignIn = async (values: LoginValues) => {
-    // Demo only: there is no server. The password is not stored or sent.
     await new Promise((resolve) => setTimeout(resolve, 500));
     setAccount(values.email);
+    setNotice(values.mode === "sign-up" ? "Account created (demo)" : "Signed in (demo)");
     setLoginOpen(false);
+  };
+
+  const demoProvider = (id: string, label: string, icon: AuthProvider["icon"]): AuthProvider => ({
+    id,
+    label,
+    icon,
+    run: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      setAccount(`you@${id}.demo`);
+      setNotice(`Signed in with ${label.replace("Continue with ", "")} (demo)`);
+      setLoginOpen(false);
+    },
+  });
+
+  const providers: AuthProvider[] = [
+    demoProvider("github", "Continue with GitHub", <IconGithub size={18} />),
+    demoProvider("google", "Continue with Google", <IconGoogle size={18} />),
+    demoProvider("apple", "Continue with Apple", <IconApple size={18} />),
+    demoProvider("microsoft", "Continue with Microsoft", <IconMicrosoft size={18} />),
+  ];
+
+  // Demo assistant: no model is connected, so it explains what it would send.
+  const demoAsk = async (prompt: string): Promise<string> => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const first = prompt.split("\n")[0];
+    return `Demo reply. No model is connected, so nothing was sent.\nWould use: ${settings.ai.model}, temperature ${settings.ai.temperature}.\nYour request: "${first}"`;
   };
 
   const editors = (
@@ -185,9 +307,7 @@ export function FullIdeExample() {
       open={request}
       onActiveChange={setActiveDoc}
       onCursorChange={(_, pos) => setCursor(pos)}
-      onChange={(id, content) =>
-        setDocs((ds) => ds.map((d) => (d.id === id ? { ...d, content } : d)))
-      }
+      onChange={(id, content) => setDocs((ds) => ds.map((d) => (d.id === id ? { ...d, content } : d)))}
       editor={{
         tabSize: settings.tabSize,
         fontSize: settings.fontSize,
@@ -215,23 +335,48 @@ export function FullIdeExample() {
       <div className="ide__panel-title">{view === "search" ? "Search" : "Explorer"}</div>
       <div className="ide__sidebar-body">
         {view === "search" ? (
-          <SearchPanel
-            documents={docs}
-            onOpenMatch={(docId, line) => openDoc(docId, { line })}
-          />
+          <SearchPanel documents={docs} onOpenMatch={(docId, line) => openDoc(docId, { line })} />
         ) : (
-          <FileTree
-            nodes={TREE}
-            selectedPath={activeDoc}
-            onSelect={(node) => openDoc(node.path, { preview: true })}
-          />
+          <FileTree nodes={TREE} selectedPath={activeDoc} onSelect={(node) => openDoc(node.path, { preview: true })} />
         )}
       </div>
     </aside>
   );
 
+  const workArea = (
+    <div className="ide__work">
+      {view ? (
+        <SplitPane initialSize={210} minSize={140}>
+          {sidebar}
+          {main}
+        </SplitPane>
+      ) : (
+        main
+      )}
+      {aiOpen && (
+        <AiPanel
+          onAsk={demoAsk}
+          onClose={() => setAiOpen(false)}
+          request={aiRequest}
+          contextLabel={activeDoc}
+          modelLabel={AI_MODELS.find((m) => m.id === settings.ai.model)?.label}
+        />
+      )}
+    </div>
+  );
+
+  const settingsProps = {
+    account,
+    onSignIn: () => {
+      setSettingsOpen(false);
+      setLoginOpen(true);
+    },
+    onSignOut: signOut,
+  };
+
   return (
     <div className="ide" tabIndex={0} onKeyDown={hotkeys}>
+      <MenuBar menus={menus} />
       <div className="ide__body">
         <nav className="ide__activity" aria-label="Views">
           <button
@@ -242,7 +387,7 @@ export function FullIdeExample() {
             title="Explorer (Ctrl+Shift+E)"
             onClick={() => setView((v) => (v === "explorer" ? null : "explorer"))}
           >
-            {ICON_EXPLORER}
+            <IconExplorer size={20} />
           </button>
           <button
             type="button"
@@ -252,7 +397,7 @@ export function FullIdeExample() {
             title="Search (Ctrl+Shift+F)"
             onClick={() => setView((v) => (v === "search" ? null : "search"))}
           >
-            {ICON_SEARCH}
+            <IconSearch size={20} />
           </button>
           <button
             type="button"
@@ -262,7 +407,17 @@ export function FullIdeExample() {
             title="Terminal (Ctrl+`)"
             onClick={() => setPanelOpen((o) => !o)}
           >
-            {ICON_TERMINAL}
+            <IconTerminal size={20} />
+          </button>
+          <button
+            type="button"
+            className="ide__activity-btn"
+            aria-pressed={aiOpen}
+            aria-label="Assistant"
+            title="Assistant"
+            onClick={() => setAiOpen((o) => !o)}
+          >
+            <IconSparkle size={20} />
           </button>
 
           <div className="ide__activity-spacer" />
@@ -272,35 +427,28 @@ export function FullIdeExample() {
             className="ide__activity-btn"
             aria-label={account ? `Signed in as ${account}. Sign out` : "Sign in"}
             title={account ? `Signed in as ${account}` : "Sign in"}
-            onClick={() => (account ? setAccount(null) : setLoginOpen(true))}
+            onClick={() => (account ? signOut() : setLoginOpen(true))}
           >
-            {ICON_ACCOUNT}
+            <IconUser size={20} />
           </button>
           <button
             type="button"
             className="ide__activity-btn"
             aria-label="Settings"
             title="Settings (Ctrl+,)"
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => openSettings(settingsView)}
           >
-            {ICON_GEAR}
+            <IconGear size={20} />
           </button>
         </nav>
 
-        {view ? (
-          <SplitPane initialSize={210} minSize={140}>
-            {sidebar}
-            {main}
-          </SplitPane>
-        ) : (
-          main
-        )}
+        {workArea}
       </div>
 
       <StatusBar
         items={[
           { id: "branch", label: "main" },
-          { id: "file", label: activeDoc ?? "No file open" },
+          { id: "file", label: notice ?? activeDoc ?? "No file open" },
           {
             id: "pos",
             label: `Ln ${cursor.line}, Col ${cursor.column}${cursor.selected ? ` (${cursor.selected} selected)` : ""}`,
@@ -308,11 +456,7 @@ export function FullIdeExample() {
           },
           { id: "spaces", label: `Spaces: ${settings.tabSize}`, align: "right" },
           { id: "lang", label: languageName(activeDoc), align: "right" },
-          {
-            id: "account",
-            label: account ? `● ${account}` : "Signed out",
-            align: "right",
-          },
+          { id: "account", label: account ? `● ${account}` : "Signed out", align: "right" },
         ]}
       />
 
@@ -324,13 +468,21 @@ export function FullIdeExample() {
         placeholder={paletteMode === "commands" ? "Type a command…" : "Type a file name…"}
       />
 
-      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      {settingsView === "drawer" ? (
+        <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      ) : (
+        <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} layout={settingsView} {...settingsProps} />
+      )}
 
       <LoginDialog
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSubmit={handleSignIn}
+        providers={providers}
+        title="Sign in"
       />
+
+      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} onImport={importFiles} />
     </div>
   );
 }
