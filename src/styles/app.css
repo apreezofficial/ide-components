@@ -905,3 +905,96 @@ body {
   position: relative;
   background: transparent;
 }
+
+/* ---------- Full IDE layout ---------- */
+.ide {
+  display: flex;
+  flex-direction: column;
+  height: 560px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.ide__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.ide__activity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 48px;
+  padding: 8px 0;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.ide__activity-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.ide__activity-btn:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
+}
+
+.ide__activity-btn[aria-pressed="true"] {
+  color: var(--fg);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.ide__explorer {
+  height: 100%;
+  background: var(--bg-panel);
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.ide__panel-title {
+  padding: 10px 14px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.ide__main {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ide__main > .split {
+  height: 100%;
+}
+
+.ide__editors {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+}
+
+.ide .terminal {
+  height: 100%;
+}
+
+.ide .statusbar {
+  height: 24px;
+}

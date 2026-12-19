@@ -138,6 +138,133 @@ function TabGroupsExample() {
   );
 }
 
+const LANGUAGE_BY_EXT: Record<string, string> = {
+  ts: "TypeScript",
+  md: "Markdown",
+};
+
+function languageOf(id: string | null): string {
+  if (!id) return "Plain Text";
+  const ext = id.split(".").pop() ?? "";
+  return LANGUAGE_BY_EXT[ext] ?? "Plain Text";
+}
+
+const ICON_EXPLORER = (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+    <path d="M4 5h6l2 2h8v12H4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+);
+
+const ICON_TERMINAL = (
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+    <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M7 9l3 3-3 3M12 15h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function IdeExample() {
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [request, setRequest] = useState<OpenRequest | null>(null);
+  const [activeDoc, setActiveDoc] = useState<string | null>("src/main.ts");
+  const [cursor, setCursor] = useState({ line: 1, column: 1, selected: 0 });
+  const [termLines, setTermLines] = useState<TerminalLine[]>([
+    line("Type help for commands."),
+  ]);
+
+  const runCommand = (command: string) => {
+    const [cmd, ...args] = command.split(" ");
+    const out = [line(`$ ${command}`, "input")];
+    if (cmd === "help") out.push(line("Commands: help, ls, echo <text>, clear"));
+    else if (cmd === "ls") out.push(line(TAB_DOCS.map((d) => d.id).join("  ")));
+    else if (cmd === "echo") out.push(line(args.join(" ")));
+    else out.push(line(`command not found: ${cmd}`, "error"));
+    setTermLines((prev) => [...prev, ...out]);
+  };
+
+  const explorer = (
+    <aside className="ide__explorer" aria-label="Explorer">
+      <div className="ide__panel-title">Explorer</div>
+      <FileTree
+        nodes={TREE}
+        selectedPath={activeDoc}
+        onSelect={(node) => setRequest({ docId: node.path, preview: true, nonce: Math.random() })}
+      />
+    </aside>
+  );
+
+  const editors = (
+    <TabGroups
+      documents={TAB_DOCS}
+      initialOpenIds={["src/main.ts"]}
+      open={request}
+      onActiveChange={setActiveDoc}
+      onCursorChange={(_, pos) => setCursor(pos)}
+    />
+  );
+
+  const main = (
+    <div className="ide__main">
+      {panelOpen ? (
+        <SplitPane direction="vertical" initialSize={300} minSize={90}>
+          <div className="ide__editors">{editors}</div>
+          <Terminal lines={termLines} onCommand={runCommand} onClear={() => setTermLines([])} />
+        </SplitPane>
+      ) : (
+        <div className="ide__editors">{editors}</div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="ide">
+      <div className="ide__body">
+        <nav className="ide__activity" aria-label="Views">
+          <button
+            type="button"
+            className="ide__activity-btn"
+            aria-pressed={explorerOpen}
+            aria-label="Toggle explorer"
+            title="Explorer"
+            onClick={() => setExplorerOpen((o) => !o)}
+          >
+            {ICON_EXPLORER}
+          </button>
+          <button
+            type="button"
+            className="ide__activity-btn"
+            aria-pressed={panelOpen}
+            aria-label="Toggle terminal"
+            title="Terminal"
+            onClick={() => setPanelOpen((o) => !o)}
+          >
+            {ICON_TERMINAL}
+          </button>
+        </nav>
+
+        {explorerOpen ? (
+          <SplitPane initialSize={200} minSize={120}>
+            {explorer}
+            {main}
+          </SplitPane>
+        ) : (
+          main
+        )}
+      </div>
+
+      <StatusBar
+        items={[
+          { id: "branch", label: "main" },
+          { id: "file", label: activeDoc ?? "No file open" },
+          { id: "pos", label: `Ln ${cursor.line}, Col ${cursor.column}${cursor.selected ? ` (${cursor.selected} selected)` : ""}`, align: "right" },
+          { id: "spaces", label: "Spaces: 2", align: "right" },
+          { id: "lang", label: languageOf(activeDoc), align: "right" },
+        ]}
+      />
+    </div>
+  );
+}
+
 function FileTreeExample() {
   const [selected, setSelected] = useState<string | null>(null);
   const picked = TREE.flatMap(function walk(n: FileNode): FileNode[] {
@@ -369,6 +496,16 @@ const SECTIONS: SectionDoc[] = [
       { name: "onChange", type: "(docId, content) => void", description: "Called on every edit." },
     ],
     example: <TabGroupsExample />,
+  },
+  {
+    id: "ide",
+    title: "Full IDE",
+    summary:
+      "All the pieces together, the way a real editor lays them out: an activity bar, a resizable explorer, split editor groups, a terminal panel and a status bar that follows the caret.",
+    props: [
+      { name: "Composes", type: "SplitPane, FileTree, TabGroups, Terminal, StatusBar", description: "Wired so the explorer opens files, the status bar follows the caret, and the terminal runs demo commands." },
+    ],
+    example: <IdeExample />,
   },
   {
     id: "file-tree",
