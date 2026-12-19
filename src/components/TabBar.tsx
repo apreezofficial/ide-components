@@ -1,52 +1,180 @@
-import type { MouseEvent } from "react";
+import { useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 
 export interface EditorTab {
   id: string;
   title: string;
   /** Shows a dot when the file has unsaved changes. */
   dirty?: boolean;
+  /**
+   * A preview tab is shown in italics. It is replaced when another file is
+   * previewed, and it turns into a normal tab when pinned.
+   */
+  preview?: boolean;
 }
+
+/** What a tab carries while it is being dragged. */
+export interface TabDragPayload {
+  tabId: string;
+  /** Id of the group the tab came from, or null for a standalone bar. */
+  fromGroup: string | null;
+}
+
+/** MIME type used for tab drag-and-drop, so other drags are ignored. */
+export const TAB_DRAG_TYPE = "application/x-ide-tab";
 
 export interface TabBarProps {
   tabs: EditorTab[];
   activeId: string | null;
   onSelect: (id: string) => void;
+  /** Optional. Shows a close button on each tab and enables middle-click close. */
   onClose?: (id: string) => void;
+  /** Optional. Called on double-click to keep a preview tab open. */
+  onPin?: (id: string) => void;
+  /**
+   * Called when a tab is dropped on this bar. `toIndex` is the position it
+   * should take in `tabs`. Enables drag-to-reorder and drag between groups.
+   */
+  onMoveTab?: (payload: TabDragPayload, toIndex: number) => void;
+  /** Id of the group this bar belongs to. Used in drag payloads. */
+  groupId?: string | null;
 }
 
-/** A row of open-file tabs with an optional close button on each. */
-export function TabBar({ tabs, activeId, onSelect, onClose }: TabBarProps) {
-  const handleClose = (e: MouseEvent, id: string) => {
-    e.stopPropagation();
-    onClose?.(id);
+/** Index a drop at clientX should go to: before the first tab whose middle is past it. */
+function dropIndexFromX(bar: HTMLElement, clientX: number): number {
+  const tabEls = Array.from(bar.querySelectorAll<HTMLElement>("[data-tab-id]"));
+  for (let i = 0; i < tabEls.length; i++) {
+    const rect = tabEls[i].getBoundingClientRect();
+    if (clientX < rect.left + rect.width / 2) return i;
+  }
+  return tabEls.length;
+}
+
+/** A row of open-file tabs. Tabs can be reordered, closed, previewed and pinned. */
+export function TabBar({
+  tabs,
+  activeId,
+  onSelect,
+  onClose,
+  onPin,
+  onMoveTab,
+  groupId = null,
+}: TabBarProps) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+
+  const acceptsDrop = (e: DragEvent) =>
+    Boolean(onMoveTab) && e.dataTransfer.types.includes(TAB_DRAG_TYPE);
+
+  const handleDragStart = (e: DragEvent, id: string) => {
+    const payload: TabDragPayload = { tabId: id, fromGroup: groupId };
+    e.dataTransfer.setData(TAB_DRAG_TYPE, JSON.stringify(payload));
+    e.dataTransfer.effectAllowed = "move";
+    setDraggingId(id);
+  };
+
+  const reset = () => {
+    setDraggingId(null);
+    setDropIndex(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!acceptsDrop(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropIndex(dropIndexFromX(e.currentTarget, e.clientX));
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!acceptsDrop(e)) return;
+    e.preventDefault();
+    const raw = e.dataTransfer.getData(TAB_DRAG_TYPE);
+    const index = dropIndex ?? dropIndexFromX(e.currentTarget, e.clientX);
+    reset();
+    try {
+      const payload = JSON.parse(raw) as TabDragPayload;
+      onMoveTab?.(payload, index);
+    } catch {
+      // Not a tab payload. Ignore it.
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>, index: number) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const next = tabs[index + (e.key === "ArrowRight" ? 1 : -1)];
+      if (next) onSelect(next.id);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onSelect(tabs[index].id);
+    } else if (e.key === "Delete" && onClose) {
+      e.preventDefault();
+      onClose(tabs[index].id);
+    }
+  };
+
+  const handleAuxClick = (e: MouseEvent, id: string) => {
+    // Middle mouse button closes the tab.
+    if (e.button === 1 && onClose) {
+      e.preventDefault();
+      onClose(id);
+    }
   };
 
   return (
-    <div className="tabbar" role="tablist">
-      {tabs.map((tab) => {
+    <div
+      className="tabbar"
+      role="tablist"
+      onDragOver={handleDragOver}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropIndex(null);
+      }}
+      onDrop={handleDrop}
+    >
+      {tabs.map((tab, i) => {
         const active = tab.id === activeId;
+        const classes = [
+          "tabbar__tab",
+          active && "tabbar__tab--active",
+          tab.preview && "tabbar__tab--preview",
+          draggingId === tab.id && "tabbar__tab--dragging",
+          dropIndex === i && draggingId !== tab.id && "tabbar__tab--drop-before",
+          dropIndex === tabs.length &&
+            i === tabs.length - 1 &&
+            "tabbar__tab--drop-after",
+        ]
+          .filter(Boolean)
+          .join(" ");
+
         return (
           <div
             key={tab.id}
+            data-tab-id={tab.id}
             role="tab"
             aria-selected={active}
-            tabIndex={0}
-            className={`tabbar__tab${active ? " tabbar__tab--active" : ""}`}
+            tabIndex={active ? 0 : -1}
+            draggable
+            className={classes}
+            title={tab.preview ? `${tab.title} (preview: double-click to keep open)` : tab.title}
             onClick={() => onSelect(tab.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") onSelect(tab.id);
-            }}
+            onDoubleClick={() => onPin?.(tab.id)}
+            onAuxClick={(e) => handleAuxClick(e, tab.id)}
+            onKeyDown={(e) => handleKeyDown(e, i)}
+            onDragStart={(e) => handleDragStart(e, tab.id)}
+            onDragEnd={reset}
           >
             <span className="tabbar__title">
               {tab.title}
-              {tab.dirty ? " •" : ""}
+              {tab.dirty ? <span className="tabbar__dirty" aria-label="unsaved"> ●</span> : null}
             </span>
             {onClose && (
               <button
                 type="button"
                 className="tabbar__close"
                 aria-label={`Close ${tab.title}`}
-                onClick={(e) => handleClose(e, tab.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onClose(tab.id);
+                }}
               >
                 ×
               </button>

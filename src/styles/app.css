@@ -774,3 +774,48 @@ body {
     padding: 24px 18px 64px;
   }
 }
+
+/* ---------- TabBar: drag, preview, drop indicator ---------- */
+.tabbar__tab {
+  user-select: none;
+  cursor: grab;
+  position: relative;
+}
+
+.tabbar__tab:active {
+  cursor: grabbing;
+}
+
+.tabbar__tab--preview .tabbar__title {
+  font-style: italic;
+}
+
+.tabbar__tab--dragging {
+  opacity: 0.45;
+}
+
+.tabbar__tab--drop-before::before,
+.tabbar__tab--drop-after::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+  z-index: 1;
+}
+
+.tabbar__tab--drop-before::before {
+  left: 0;
+}
+
+.tabbar__tab--drop-after::after {
+  right: 0;
+}
+
+.tabbar__dirty {
+  color: var(--accent);
+  font-size: 10px;
+  vertical-align: middle;
+}
