@@ -14,17 +14,17 @@ export function StatusBar({ items }: StatusBarProps) {
   const right = items.filter((i) => i.align === "right");
 
   return (
-    <footer className="statusbar">
-      <div className="statusbar__group">
+    <footer className="flex h-6 shrink-0 items-center justify-between bg-primary px-2.5 text-xs text-primary-foreground">
+      <div className="flex gap-4">
         {left.map((i) => (
-          <span key={i.id} className="statusbar__item">
+          <span key={i.id} className="opacity-90">
             {i.label}
           </span>
         ))}
       </div>
-      <div className="statusbar__group">
+      <div className="flex gap-4">
         {right.map((i) => (
-          <span key={i.id} className="statusbar__item">
+          <span key={i.id} className="opacity-90">
             {i.label}
           </span>
         ))}

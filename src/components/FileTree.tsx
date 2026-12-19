@@ -44,6 +44,38 @@ export function resolveType(node: FileNode): FileNodeType {
   return node.children ? "folder" : "file";
 }
 
+/** Tailwind classes for each variant and row state. */
+function listClass(variant: FileTreeVariant, nested: boolean): string {
+  if (variant === "boxed") return nested ? "mt-1.5 flex flex-col gap-1.5" : "flex flex-col gap-1.5 p-2 text-[13px]";
+  return "m-0 list-none p-0 text-[13px]";
+}
+
+function rowClass(type: FileNodeType, variant: FileTreeVariant, selected: boolean): string {
+  const parts: string[] = [
+    "flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-foreground transition-colors",
+  ];
+  if (variant === "compact") parts.push("m-0 rounded-none px-1.5 py-px text-xs leading-[18px] gap-0");
+  else if (variant === "boxed") parts.push("m-0 rounded-lg border bg-background px-2.5 py-1.5 hover:border-primary");
+  else parts.push("mx-1 rounded-md px-2 py-1 hover:bg-accent");
+  if (selected) {
+    parts.push(variant === "boxed" ? "border-primary" : "bg-primary/20 shadow-[inset_2px_0_0_var(--primary)]");
+  }
+  if (type === "symlink") parts.push("italic text-[var(--chip-link)]");
+  return parts.join(" ");
+}
+
+const ICON_CLASS: Record<FileNodeType, string> = {
+  folder: "text-[var(--chip-folder)]",
+  file: "text-muted-foreground",
+  symlink: "text-[var(--chip-link)]",
+};
+
+const CHIP_CLASS: Record<FileNodeType, string> = {
+  folder: "bg-[var(--chip-folder)]",
+  file: "bg-[var(--chip-file)]",
+  symlink: "bg-[var(--chip-link)]",
+};
+
 export interface FileTreeProps {
   nodes: FileNode[];
   selectedPath?: string | null;
@@ -86,7 +118,7 @@ export function FileTree({
 
   return (
     <ul
-      className={`filetree filetree--${variant}`}
+      className={listClass(variant, false)}
       role="tree"
       onKeyDown={handleKeyDown}
     >
@@ -142,7 +174,7 @@ function FileTreeItem({
         aria-selected={selected}
         aria-expanded={isFolder ? open : undefined}
         tabIndex={0}
-        className={`filetree__row filetree__row--${type}${selected ? " filetree__row--selected" : ""}`}
+        className={rowClass(type, variant, selected)}
         style={{ paddingLeft: indent }}
         onClick={handleClick}
         onKeyDown={(e) => {
@@ -150,22 +182,22 @@ function FileTreeItem({
         }}
       >
         {variant !== "compact" && (
-          <span className="filetree__icon" aria-hidden>
+          <span className={`w-3 shrink-0 text-center ${ICON_CLASS[type]}`} aria-hidden>
             {isFolder && open ? "▾" : ICONS[type]}
           </span>
         )}
-        <span className="filetree__name">{node.name}</span>
+        <span className={`${isFolder ? "font-semibold " : ""}${variant === "compact" && !selected && !isFolder ? "text-muted-foreground" : ""}`}>{node.name}</span>
         {type === "symlink" && variant === "default" && (
-          <span className="filetree__badge">link</span>
+          <span className="ml-auto rounded-full border border-current px-1.5 text-[10px] not-italic opacity-70">link</span>
         )}
         {variant === "boxed" && (
-          <span className={`filetree__chip filetree__chip--${type}`}>
+          <span className={`ml-auto rounded-full px-1.5 py-px text-[10px] font-bold tracking-wider text-background ${CHIP_CLASS[type]}`}>
             {CHIP_LABELS[type]}
           </span>
         )}
       </div>
       {isFolder && open && (
-        <ul className={`filetree filetree--${variant}`} role="group">
+        <ul className={listClass(variant, true)} role="group">
           {(node.children ?? []).map((child) => (
             <FileTreeItem
               key={child.path}

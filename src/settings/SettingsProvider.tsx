@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Drawer } from "../components/Overlay";
 import { ThemePicker } from "../theme";
+import { Button } from "@/components/ui/button";
 
 export const AI_MODELS = [
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
@@ -113,64 +114,47 @@ export function useSettings(): SettingsContextValue {
 /** A side drawer with editor settings and the theme picker. */
 export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { settings, update, reset } = useSettings();
+  const select = "h-8 rounded-md border border-input bg-background px-2 text-sm";
+  const row = "flex items-center justify-between gap-4 text-sm";
+  const heading = "text-xs font-semibold tracking-wide text-muted-foreground uppercase";
   return (
     <Drawer open={open} onClose={onClose} title="Settings" side="right" width={300}>
-      <div className="settings">
-        <div className="settings__group">
-          <div className="settings__heading">Appearance</div>
+      <div className="flex flex-col gap-6">
+        <section className="flex flex-col gap-3">
+          <h3 className={heading}>Appearance</h3>
           <ThemePicker />
-        </div>
+        </section>
 
-        <div className="settings__group">
-          <div className="settings__heading">Editor</div>
-
-          <label className="settings__row">
+        <section className="flex flex-col gap-3">
+          <h3 className={heading}>Editor</h3>
+          <label className={row}>
             <span>Font size</span>
-            <select
-              className="settings__select"
-              value={settings.fontSize}
-              onChange={(e) => update({ fontSize: Number(e.target.value) as 12 | 13 | 14 })}
-            >
+            <select className={select} value={settings.fontSize} onChange={(e) => update({ fontSize: Number(e.target.value) as 12 | 13 | 14 })}>
               <option value={12}>12 px</option>
               <option value={13}>13 px</option>
               <option value={14}>14 px</option>
             </select>
           </label>
-
-          <label className="settings__row">
+          <label className={row}>
             <span>Tab size</span>
-            <select
-              className="settings__select"
-              value={settings.tabSize}
-              onChange={(e) => update({ tabSize: Number(e.target.value) as 2 | 4 })}
-            >
+            <select className={select} value={settings.tabSize} onChange={(e) => update({ tabSize: Number(e.target.value) as 2 | 4 })}>
               <option value={2}>2 spaces</option>
               <option value={4}>4 spaces</option>
             </select>
           </label>
-
-          <label className="settings__row">
+          <label className={row}>
             <span>Line numbers</span>
-            <input
-              type="checkbox"
-              checked={settings.lineNumbers}
-              onChange={(e) => update({ lineNumbers: e.target.checked })}
-            />
+            <input type="checkbox" className="size-4 accent-primary" checked={settings.lineNumbers} onChange={(e) => update({ lineNumbers: e.target.checked })} />
           </label>
-
-          <label className="settings__row">
+          <label className={row}>
             <span>Highlight active line</span>
-            <input
-              type="checkbox"
-              checked={settings.activeLine}
-              onChange={(e) => update({ activeLine: e.target.checked })}
-            />
+            <input type="checkbox" className="size-4 accent-primary" checked={settings.activeLine} onChange={(e) => update({ activeLine: e.target.checked })} />
           </label>
-        </div>
+        </section>
 
-        <button type="button" className="settings__reset" onClick={reset}>
+        <Button variant="outline" size="sm" className="self-start" onClick={reset}>
           Reset to defaults
-        </button>
+        </Button>
       </div>
     </Drawer>
   );

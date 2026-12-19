@@ -1,5 +1,16 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { IconChevron } from "./Icons";
+import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 export interface MenuItem {
   id: string;
@@ -8,7 +19,7 @@ export interface MenuItem {
   hint?: string;
   icon?: ReactNode;
   disabled?: boolean;
-  /** Marks the item as destructive (red text). */
+  /** Marks the item as destructive. */
   danger?: boolean;
   /** A thin divider line. Ignores every other field. */
   separator?: boolean;
@@ -30,130 +41,52 @@ export interface DropdownProps {
   className?: string;
 }
 
-/**
- * A button that opens a menu. Arrow keys move, Enter or Space runs the item,
- * Escape or a click outside closes it. Focus returns to the trigger.
- */
+/** A button that opens a menu. Keyboard navigation, Escape and outside clicks come from Radix. */
 export function Dropdown({ label, items, align = "left", ariaLabel, chevron = true, className }: DropdownProps) {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuId = useId();
-
-  const selectable = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => !item.separator && !item.disabled)
-    .map(({ index }) => index);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
-  const close = (focusTrigger: boolean) => {
-    setOpen(false);
-    setActive(-1);
-    if (focusTrigger) triggerRef.current?.focus();
-  };
-
-  const choose = (index: number) => {
-    const item = items[index];
-    if (!item || item.disabled || item.separator) return;
-    close(true);
-    item.run?.();
-  };
-
-  const move = (dir: 1 | -1) => {
-    if (selectable.length === 0) return;
-    const pos = selectable.indexOf(active);
-    const next = pos === -1 ? (dir === 1 ? 0 : selectable.length - 1) : (pos + dir + selectable.length) % selectable.length;
-    setActive(selectable[next]);
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!open) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
-        // Let the trigger's own click open it for Enter and Space.
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault();
-          setOpen(true);
-          setActive(-1);
-        }
-      }
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      move(1);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      move(-1);
-    } else if (e.key === "Enter" || e.key === " ") {
-      if (active !== -1) {
-        e.preventDefault();
-        choose(active);
-      }
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      close(true);
-    } else if (e.key === "Tab") {
-      close(false);
-    }
-  };
-
   return (
-    <div ref={rootRef} className={`dropdown${className ? ` ${className}` : ""}`} onKeyDown={onKeyDown}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="dropdown__trigger"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
+    <DropdownMenu>
+      <DropdownMenuTrigger
         aria-label={ariaLabel}
-        onClick={() => (open ? close(false) : setOpen(true))}
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-1 self-start", className)}
       >
         {label}
-        {chevron && <IconChevron size={14} />}
-      </button>
-      {open && (
-        <ul id={menuId} role="menu" className={`dropdown__menu dropdown__menu--${align}`}>
-          {items.map((item, index) =>
-            item.separator ? (
-              <li key={item.id} role="separator" className="dropdown__sep" />
-            ) : (
-              <li key={item.id} role="none">
-                <button
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={item.checked ?? undefined}
-                  aria-disabled={item.disabled || undefined}
-                  className={[
-                    "dropdown__item",
-                    index === active && "dropdown__item--active",
-                    item.danger && "dropdown__item--danger",
-                    item.disabled && "dropdown__item--disabled",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  onMouseEnter={() => !item.disabled && setActive(index)}
-                  onClick={() => choose(index)}
-                >
-                  <span className="dropdown__icon">{item.checked ? "✓" : item.icon}</span>
-                  <span className="dropdown__label">{item.label}</span>
-                  {item.hint && <span className="dropdown__hint">{item.hint}</span>}
-                </button>
-              </li>
-            ),
-          )}
-        </ul>
-      )}
-    </div>
+        {chevron && <ChevronDown className="size-3.5" />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align === "right" ? "end" : "start"} className="min-w-52">
+        {items.map((item) => {
+          if (item.separator) return <DropdownMenuSeparator key={item.id} />;
+          const content = (
+            <>
+              {item.icon && !item.checked && <span className="text-muted-foreground">{item.icon}</span>}
+              <span className="flex-1">{item.label}</span>
+              {item.hint && <DropdownMenuShortcut>{item.hint}</DropdownMenuShortcut>}
+            </>
+          );
+          if (item.checked !== undefined) {
+            return (
+              <DropdownMenuCheckboxItem
+                key={item.id}
+                checked={item.checked}
+                disabled={item.disabled}
+                onClick={() => item.run?.()}
+              >
+                {content}
+              </DropdownMenuCheckboxItem>
+            );
+          }
+          return (
+            <DropdownMenuItem
+              key={item.id}
+              disabled={item.disabled}
+              variant={item.danger ? "destructive" : "default"}
+              onClick={() => item.run?.()}
+            >
+              {content}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -166,9 +99,9 @@ export interface MenuBarMenu {
 /** A row of dropdown menus, like File / Edit / View at the top of an IDE. */
 export function MenuBar({ menus, className }: { menus: MenuBarMenu[]; className?: string }) {
   return (
-    <div className={`menubar${className ? ` ${className}` : ""}`} role="menubar" aria-label="Application menu">
+    <div role="menubar" aria-label="Application menu" className={cn("flex items-center gap-0.5 border-b bg-card px-1.5 py-0.5", className)}>
       {menus.map((menu) => (
-        <Dropdown key={menu.id} label={menu.label} items={menu.items} chevron={false} className="menubar__menu" />
+        <Dropdown key={menu.id} label={menu.label} items={menu.items} chevron={false} />
       ))}
     </div>
   );

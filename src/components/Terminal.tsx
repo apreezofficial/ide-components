@@ -65,21 +65,21 @@ export function Terminal({ lines, onCommand, onClear, prompt = "$" }: TerminalPr
   };
 
   return (
-    <div className="terminal">
-      <div className="terminal__output" ref={outputRef} aria-live="polite">
+    <div className="flex h-full flex-col border-t bg-background font-mono text-[13px]">
+      <div className="flex-1 overflow-auto px-3.5 py-2.5" ref={outputRef} aria-live="polite">
         {lines.map((line) => (
           <div
             key={line.id}
-            className={`terminal__line terminal__line--${line.kind ?? "output"}`}
+            className={`whitespace-pre-wrap leading-5 ${(line.kind ?? "output") === "input" ? "text-[var(--info)]" : (line.kind ?? "output") === "error" ? "text-destructive" : "text-foreground"}`}
           >
             {line.text}
           </div>
         ))}
       </div>
-      <div className="terminal__prompt">
+      <div className="flex items-center gap-2.5 border-t px-3.5 py-2 text-primary">
         <span aria-hidden>{prompt}</span>
         <input
-          className="terminal__input"
+          className="min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-foreground caret-primary outline-none"
           value={input}
           onChange={(e) => {
             setInput(e.target.value);

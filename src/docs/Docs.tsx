@@ -67,23 +67,23 @@ interface SectionDoc {
 function ThemeGallery() {
   const { themeId, setThemeId } = useTheme();
   return (
-    <div className="theme-gallery">
+    <div className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
       {Object.values(THEMES).map((t) => (
         <button
           key={t.id}
           type="button"
-          className={`theme-card${t.id === themeId ? " theme-card--active" : ""}`}
+          className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-lg border bg-card p-2.5 text-left text-foreground hover:-translate-y-px hover:border-primary${t.id === themeId ? " border-primary ring-1 ring-primary" : ""}`}
           onClick={() => setThemeId(t.id as ThemeId)}
           aria-pressed={t.id === themeId}
         >
-          <span className="theme-card__swatch" style={{ background: t.tokens.bg }}>
+          <span className="grid h-14 w-full grid-cols-[2fr_1fr] grid-rows-2 overflow-hidden rounded-md border border-foreground/25 [&>span]:block [&>span:first-child]:row-span-2" style={{ background: t.tokens.bg }}>
             <span style={{ background: t.tokens["bg-panel"] }} />
             <span style={{ background: t.tokens.accent }} />
             <span style={{ background: t.tokens["chip-folder"] }} />
             <span style={{ background: t.tokens["chip-link"] }} />
           </span>
-          <span className="theme-card__name">{t.name}</span>
-          <span className="theme-card__mode">{t.mode}</span>
+          <span className="text-[13px] font-semibold">{t.name}</span>
+          <span className="text-[11px] capitalize text-muted-foreground">{t.mode}</span>
         </button>
       ))}
     </div>
@@ -94,10 +94,10 @@ function ThemeGallery() {
 
 function SplitPaneExample() {
   return (
-    <div className="docs__box docs__box--short">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[220px]">
       <SplitPane initialSize={120} minSize={60}>
-        <div className="docs__pad">Left pane</div>
-        <div className="docs__pad">Right pane. Drag the divider, or focus it and use the arrow keys.</div>
+        <div className="px-3.5 py-2.5 text-sm">Left pane</div>
+        <div className="px-3.5 py-2.5 text-sm">Right pane. Drag the divider, or focus it and use the arrow keys.</div>
       </SplitPane>
     </div>
   );
@@ -124,7 +124,7 @@ function TabBarExample() {
   };
 
   return (
-    <div className="docs__box docs__box--short">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[220px]">
       <TabBar
         tabs={tabs}
         activeId={active}
@@ -138,7 +138,7 @@ function TabBarExample() {
           setActive((cur) => (cur === id ? null : cur));
         }}
       />
-      <div className="docs__pad docs__muted">
+      <div className="px-3.5 py-2.5 text-sm mt-auto border-t text-muted-foreground">
         Drag tabs to reorder. Double-click the italic preview tab to keep it open.
       </div>
     </div>
@@ -150,9 +150,9 @@ const TAB_DOCS: EditorDocument[] = INITIAL_DOCS;
 function TabGroupsExample() {
   const [request, setRequest] = useState<OpenRequest | null>(null);
   return (
-    <div className="docs__box docs__box--tall">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[380px]">
       <SplitPane initialSize={170} minSize={100}>
-        <div className="docs__explorer">
+        <div className="flex-1 overflow-auto bg-card py-1">
           <FileTree
             nodes={TREE}
             selectedPath={request?.docId ?? null}
@@ -178,12 +178,12 @@ function FileTreeExample() {
     { id: "boxed", label: "boxed" },
   ];
   return (
-    <div className="docs__variants">
+    <div className="flex flex-col gap-4">
       {variants.map((v) => (
-        <div key={v.id} className="docs__variant">
-          <div className="docs__variant-label">variant="{v.label}"</div>
-          <div className="docs__box">
-            <div className="docs__explorer">
+        <div key={v.id} className="flex flex-col">
+          <div className="mb-1.5 font-mono text-xs text-muted-foreground">variant="{v.label}"</div>
+          <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm">
+            <div className="flex-1 overflow-auto bg-card py-1">
               <FileTree
                 nodes={TREE}
                 selectedPath={selected}
@@ -191,7 +191,7 @@ function FileTreeExample() {
                 variant={v.id}
               />
             </div>
-            <div className="docs__pad docs__muted">
+            <div className="px-3.5 py-2.5 text-sm mt-auto border-t text-muted-foreground">
               {picked
                 ? `Selected ${picked.path} (type: ${resolveType(picked)})`
                 : "Click a folder to expand it, or a file to select it. Arrow keys move between rows."}
@@ -206,12 +206,12 @@ function FileTreeExample() {
 function NestedTreeExample() {
   const [selected, setSelected] = useState<string | null>(null);
   return (
-    <div className="docs__variants">
+    <div className="flex flex-col gap-4">
       {(["default", "boxed"] as FileTreeVariant[]).map((v) => (
-        <div key={v} className="docs__variant">
-          <div className="docs__variant-label">variant="{v}" · defaultExpanded</div>
-          <div className="docs__box">
-            <div className="docs__explorer">
+        <div key={v} className="flex flex-col">
+          <div className="mb-1.5 font-mono text-xs text-muted-foreground">variant="{v}" · defaultExpanded</div>
+          <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm">
+            <div className="flex-1 overflow-auto bg-card py-1">
               <FileTree
                 nodes={DEEP_TREE}
                 selectedPath={selected}
@@ -220,7 +220,7 @@ function NestedTreeExample() {
                 defaultExpanded
               />
             </div>
-            <div className="docs__pad docs__muted">
+            <div className="px-3.5 py-2.5 text-sm mt-auto border-t text-muted-foreground">
               {selected ?? "Click a file to select it. Folders collapse on click."}
             </div>
           </div>
@@ -236,14 +236,14 @@ function CodeEditorExample() {
   );
   const [saved, setSaved] = useState<string | null>(null);
   return (
-    <div className="docs__box docs__box--short">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[220px]">
       <CodeEditor
         value={value}
         onChange={setValue}
         language="ts"
         onSave={() => setSaved(new Date().toLocaleTimeString())}
       />
-      <div className="docs__pad docs__muted">
+      <div className="px-3.5 py-2.5 text-sm mt-auto border-t text-muted-foreground">
         {saved ? `Saved at ${saved}` : "Syntax highlighted. Tab indents, Ctrl/Cmd+S saves."}
       </div>
     </div>
@@ -262,7 +262,7 @@ function TerminalExample() {
     setLines((prev) => [...prev, ...out]);
   };
   return (
-    <div className="docs__box docs__box--short">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[220px]">
       <Terminal lines={lines} onCommand={run} onClear={() => setLines([])} />
     </div>
   );
@@ -270,7 +270,7 @@ function TerminalExample() {
 
 function StatusBarExample() {
   return (
-    <div className="docs__box">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm">
       <StatusBar
         items={[
           { id: "branch", label: "main" },
@@ -286,12 +286,12 @@ function OverlayExample() {
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   return (
-    <div className="docs__pad">
-      <div className="docs__buttons">
-        <button type="button" className="docs__button" onClick={() => setModalOpen(true)}>
+    <div className="px-3.5 py-2.5 text-sm">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setModalOpen(true)}>
           Open modal
         </button>
-        <button type="button" className="docs__button" onClick={() => setDrawerOpen(true)}>
+        <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setDrawerOpen(true)}>
           Open side drawer
         </button>
       </div>
@@ -317,11 +317,11 @@ function CommandPaletteExample() {
   const [lastRun, setLastRun] = useState<string | null>(null);
   const items = PALETTE_ITEMS.map((i) => ({ ...i, run: () => setLastRun(i.label) }));
   return (
-    <div className="docs__pad">
-      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+    <div className="px-3.5 py-2.5 text-sm">
+      <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setOpen(true)}>
         Open command palette
       </button>
-      <span className="docs__muted-inline">{lastRun ? ` Last command: ${lastRun}` : " Type to filter, arrows to move, Enter to run."}</span>
+      <span className="text-sm text-muted-foreground">{lastRun ? ` Last command: ${lastRun}` : " Type to filter, arrows to move, Enter to run."}</span>
       <CommandPalette open={open} onClose={() => setOpen(false)} items={items} />
     </div>
   );
@@ -330,14 +330,14 @@ function CommandPaletteExample() {
 function SearchPanelExample() {
   const [opened, setOpened] = useState<string | null>(null);
   return (
-    <div className="docs__box">
-      <div className="docs__pad">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm">
+      <div className="px-3.5 py-2.5 text-sm">
         <SearchPanel
           documents={TAB_DOCS}
           onOpenMatch={(docId, lineNo) => setOpened(`${docId}:${lineNo}`)}
         />
       </div>
-      <div className="docs__pad docs__muted">
+      <div className="px-3.5 py-2.5 text-sm mt-auto border-t text-muted-foreground">
         {opened ? `Clicked ${opened}` : "Try “greet”. Match case and regex toggles are on the right."}
       </div>
     </div>
@@ -355,15 +355,15 @@ function SettingsExample() {
   const [open, setOpen] = useState<"drawer" | SettingsLayout | null>(null);
   const { settings } = useSettings();
   return (
-    <div className="docs__pad">
-      <div className="docs__buttons">
+    <div className="px-3.5 py-2.5 text-sm">
+      <div className="flex flex-wrap gap-2">
         {SETTINGS_VARIANTS.map((v) => (
-          <button key={v.id} type="button" className="docs__button" onClick={() => setOpen(v.id)}>
+          <button key={v.id} type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setOpen(v.id)}>
             {v.label}
           </button>
         ))}
       </div>
-      <p className="docs__muted-inline">
+      <p className="text-sm text-muted-foreground">
         Current AI model: {AI_MODELS.find((m) => m.id === settings.ai.model)?.label}. Changes are saved in this browser.
       </p>
       <SettingsDrawer open={open === "drawer"} onClose={() => setOpen(null)} />
@@ -396,16 +396,16 @@ function LoginExample() {
     setOpen(false);
   };
   return (
-    <div className="docs__pad">
-      <div className="docs__buttons">
-        <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+    <div className="px-3.5 py-2.5 text-sm">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setOpen(true)}>
           Dialog with providers
         </button>
-        <button type="button" className="docs__button" onClick={() => setPage((p) => !p)}>
+        <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setPage((p) => !p)}>
           {page ? "Hide" : "Show"} full-page variant
         </button>
       </div>
-      <span className="docs__muted-inline">
+      <span className="text-sm text-muted-foreground">
         {signedIn ? ` Signed in as ${signedIn} (demo, nothing was sent).` : " Demo only: no data leaves the page."}
       </span>
       <LoginDialog
@@ -415,7 +415,7 @@ function LoginExample() {
         providers={DEMO_PROVIDERS}
       />
       {page && (
-        <div className="docs__box">
+        <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm">
           <LoginDialog
             open
             variant="page"
@@ -440,18 +440,18 @@ function MenuExample() {
     { id: `${group}-4`, label: "Locked", disabled: true, run: () => {} },
   ];
   return (
-    <div className="docs__pad">
+    <div className="px-3.5 py-2.5 text-sm">
       <MenuBar
         menus={[
           { id: "file", label: "File", items: items("file") },
           { id: "view", label: "View", items: items("view") },
         ]}
       />
-      <div className="docs__variants">
+      <div className="flex flex-col gap-4">
         <Dropdown label="Options" items={items("opts")} />
         <Dropdown label="Align right" items={items("right")} align="right" />
       </div>
-      <p className="docs__muted-inline">Last chosen: {last}. Arrow keys move, Enter runs, Escape closes.</p>
+      <p className="text-sm text-muted-foreground">Last chosen: {last}. Arrow keys move, Enter runs, Escape closes.</p>
     </div>
   );
 }
@@ -460,11 +460,11 @@ function ImportExample() {
   const [open, setOpen] = useState(false);
   const [imported, setImported] = useState<string[]>([]);
   return (
-    <div className="docs__pad">
-      <button type="button" className="docs__button" onClick={() => setOpen(true)}>
+    <div className="px-3.5 py-2.5 text-sm">
+      <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setOpen(true)}>
         Import files
       </button>
-      <span className="docs__muted-inline">
+      <span className="text-sm text-muted-foreground">
         {imported.length ? ` Imported: ${imported.join(", ")}` : " Files are read in this browser and never uploaded."}
       </span>
       <ImportDialog
@@ -481,16 +481,16 @@ function AiExample() {
   const [request, setRequest] = useState<AiRequest | null>(null);
   const { settings } = useSettings();
   return (
-    <div className="docs__box docs__box--short">
-      <div className="docs__buttons docs__pad">
+    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[220px]">
+      <div className="flex flex-wrap gap-2 px-3.5 py-2.5 text-sm">
         <button
           type="button"
-          className="docs__button"
+          className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary"
           onClick={() => setRequest({ prompt: "Explain this function.", nonce: Math.random() })}
         >
           Send a prompt
         </button>
-        <button type="button" className="docs__button" onClick={() => setAiOpen((o) => !o)}>
+        <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => setAiOpen((o) => !o)}>
           {aiOpen ? "Hide" : "Show"} panel
         </button>
       </div>
@@ -747,9 +747,9 @@ const SECTIONS: SectionDoc[] = [
 
 export function Docs() {
   return (
-    <div className="docs">
-      <nav className="docs__nav" aria-label="Components">
-        <div className="docs__brand">ide-components</div>
+    <div className="grid min-h-screen grid-cols-[232px_1fr] max-[760px]:grid-cols-1">
+      <nav className="sticky top-0 flex h-screen flex-col gap-0.5 overflow-y-auto border-r bg-card px-3 py-4.5 text-sm [&_a]:block [&_a]:rounded-md [&_a]:px-2.5 [&_a]:py-1.5 [&_a]:text-muted-foreground [&_a]:no-underline [&_a:hover]:bg-accent [&_a:hover]:text-foreground" aria-label="Components">
+        <div className="px-2.5 pt-1 pb-4 text-[15px] font-bold tracking-tight">ide-components</div>
         <ThemePicker />
         <a href="#intro">Introduction</a>
         {SECTIONS.map((s) => (
@@ -759,7 +759,7 @@ export function Docs() {
         ))}
       </nav>
 
-      <main className="docs__main">
+      <main className="max-w-[880px] px-12 pt-10 pb-24 leading-relaxed [&_h1]:mb-2 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:tracking-tight [&_h2]:mb-2 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-7 [&_h3]:mb-2.5 [&_h3]:text-xs [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-widest [&_h3]:text-muted-foreground [&_p]:mt-2 [&_p]:text-foreground [&_code]:rounded [&_code]:bg-accent [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px]">
         <section id="intro">
           <h1>ide-components</h1>
           <p>
@@ -773,17 +773,17 @@ export function Docs() {
           </p>
           <ThemeGallery />
           <h3>Install and run</h3>
-          <pre className="docs__code">{`npm install
+          <pre className="overflow-x-auto rounded-lg border bg-card px-4 py-3.5 font-mono text-sm">{`npm install
 npm run dev     # docs at http://localhost:5173
 npm run build   # typecheck and production build`}</pre>
         </section>
 
         {SECTIONS.map((s) => (
-          <section key={s.id} id={s.id} className="docs__section">
+          <section key={s.id} id={s.id} className="mt-16 border-t pt-2">
             <h2>{s.title}</h2>
             <p>{s.summary}</p>
             <h3>Props</h3>
-            <table className="docs__table">
+            <table className="w-full border-collapse overflow-hidden rounded-lg border text-sm [&_th]:bg-card [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted-foreground [&_td]:border-t [&_td]:px-3 [&_td]:py-2 [&_td]:align-top">
               <thead>
                 <tr>
                   <th>Name</th>

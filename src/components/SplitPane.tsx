@@ -58,15 +58,15 @@ export function SplitPane({
   };
 
   return (
-    <div ref={containerRef} className={`split split--${direction}`}>
+    <div ref={containerRef} className={`flex h-full w-full min-h-0 min-w-0 ${direction === "vertical" ? "flex-col" : "flex-row"}`}>
       <div
-        className="split__pane"
+        className="min-h-0 min-w-0 shrink-0 overflow-hidden"
         style={horizontal ? { width: size } : { height: size }}
       >
         {children[0]}
       </div>
       <div
-        className="split__handle"
+        className={`relative shrink-0 touch-none bg-border hover:bg-primary before:absolute ${direction === "vertical" ? "h-px cursor-row-resize before:inset-x-0 before:-inset-y-[3px]" : "w-px cursor-col-resize before:inset-y-0 before:-inset-x-[3px]"}`}
         role="separator"
         tabIndex={0}
         aria-orientation={horizontal ? "vertical" : "horizontal"}
@@ -76,7 +76,7 @@ export function SplitPane({
         onDoubleClick={() => setSize(clamp(initialSize))}
         onKeyDown={onKeyDown}
       />
-      <div className="split__pane split__pane--rest">{children[1]}</div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">{children[1]}</div>
     </div>
   );
 }

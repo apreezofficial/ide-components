@@ -76,9 +76,9 @@ export function ImportDialog({ open, onClose, onImport, accept = DEFAULT_ACCEPT,
 
   return (
     <Modal open={open} onClose={handleClose} title="Import files" width={480}>
-      <div className="import">
+      <div className="flex flex-col gap-3">
         <div
-          className={`import__drop${dragging ? " import__drop--over" : ""}`}
+          className={`flex flex-col items-center gap-2 rounded-lg border border-dashed p-6 text-center text-muted-foreground [&_p]:m-0 [&_p]:text-foreground${dragging ? " border-primary bg-primary/15" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -88,7 +88,7 @@ export function ImportDialog({ open, onClose, onImport, accept = DEFAULT_ACCEPT,
         >
           <IconUpload size={26} />
           <p>Drop files here</p>
-          <button type="button" className="docs__button" onClick={() => inputRef.current?.click()}>
+          <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={() => inputRef.current?.click()}>
             Choose files
           </button>
           <input
@@ -102,25 +102,25 @@ export function ImportDialog({ open, onClose, onImport, accept = DEFAULT_ACCEPT,
               e.target.value = "";
             }}
           />
-          <span className="import__hint">Text and code files up to {formatSize(maxBytes)}. Nothing is uploaded.</span>
+          <span className="text-xs">Text and code files up to {formatSize(maxBytes)}. Nothing is uploaded.</span>
         </div>
 
         {error && (
-          <p className="login__error" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
 
         {picked.length > 0 && (
-          <ul className="import__list" aria-label="Files to import">
+          <ul className="m-0 max-h-44 list-none overflow-auto p-0" aria-label="Files to import">
             {picked.map((f) => (
-              <li key={`${f.name}-${f.size}`} className="import__item">
+              <li key={`${f.name}-${f.size}`} className="grid grid-cols-[18px_1fr_auto_24px] items-center gap-2 border-b px-1 py-1.5 text-sm">
                 <IconFile size={16} />
-                <span className="import__name">{f.name}</span>
-                <span className="import__size">{formatSize(f.size)}</span>
+                <span className="truncate">{f.name}</span>
+                <span className="text-xs text-muted-foreground">{formatSize(f.size)}</span>
                 <button
                   type="button"
-                  className="import__remove"
+                  className="cursor-pointer bg-transparent text-base text-muted-foreground"
                   aria-label={`Remove ${f.name}`}
                   onClick={() => setPicked((prev) => prev.filter((p) => p !== f))}
                 >
@@ -131,11 +131,11 @@ export function ImportDialog({ open, onClose, onImport, accept = DEFAULT_ACCEPT,
           </ul>
         )}
 
-        <div className="import__actions">
-          <button type="button" className="docs__button" onClick={handleClose}>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="inline-flex cursor-pointer items-center rounded-md border bg-card px-3 py-1.5 text-sm text-foreground hover:border-primary" onClick={handleClose}>
             Cancel
           </button>
-          <button type="button" className="login__submit import__submit" disabled={picked.length === 0 || busy} onClick={importAll}>
+          <button type="button" className="mt-1 h-9 cursor-pointer rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-default disabled:opacity-60 self-auto" disabled={picked.length === 0 || busy} onClick={importAll}>
             {busy ? "Importing…" : `Import ${picked.length || ""}`.trim()}
           </button>
         </div>

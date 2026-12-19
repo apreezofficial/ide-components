@@ -81,10 +81,10 @@ export function SearchPanel({ documents, onOpenMatch, maxResults = 200 }: Search
   const fileCount = new Set(matches.map((m) => m.docId)).size;
 
   return (
-    <div className="search">
-      <div className="search__row">
+    <div className="flex min-h-0 flex-col gap-2 text-[13px]">
+      <div className="flex gap-1.5">
         <input
-          className="search__input"
+          className="min-w-0 flex-1 rounded-md border bg-background px-2.5 py-1.5 text-foreground outline-none focus:border-primary"
           value={query}
           placeholder="Search"
           aria-label="Search text"
@@ -92,7 +92,7 @@ export function SearchPanel({ documents, onOpenMatch, maxResults = 200 }: Search
         />
         <button
           type="button"
-          className="search__toggle"
+          className="min-w-[34px] cursor-pointer rounded-md border bg-transparent px-2 font-mono text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/20 aria-pressed:text-foreground"
           aria-pressed={matchCase}
           title="Match case"
           onClick={() => setMatchCase((v) => !v)}
@@ -101,7 +101,7 @@ export function SearchPanel({ documents, onOpenMatch, maxResults = 200 }: Search
         </button>
         <button
           type="button"
-          className="search__toggle"
+          className="min-w-[34px] cursor-pointer rounded-md border bg-transparent px-2 font-mono text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/20 aria-pressed:text-foreground"
           aria-pressed={regex}
           title="Use regular expression"
           onClick={() => setRegex((v) => !v)}
@@ -110,26 +110,26 @@ export function SearchPanel({ documents, onOpenMatch, maxResults = 200 }: Search
         </button>
       </div>
 
-      <div className="search__status" role="status">
+      <div className="text-xs text-muted-foreground" role="status">
         {error
-          ? <span className="search__error">{error}</span>
+          ? <span className="text-destructive">{error}</span>
           : query
             ? `${matches.length}${matches.length >= maxResults ? "+" : ""} results in ${fileCount} file${fileCount === 1 ? "" : "s"}`
             : "Type to search every open file"}
       </div>
 
-      <ul className="search__list">
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {matches.map((m, i) => (
           <li key={`${m.docId}:${m.line}:${i}`}>
             <button
               type="button"
-              className="search__result"
+              className="flex w-full cursor-pointer flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-foreground hover:bg-accent"
               onClick={() => onOpenMatch(m.docId, m.line)}
             >
-              <span className="search__file">
+              <span className="text-[11px] text-muted-foreground">
                 {m.title}:{m.line}
               </span>
-              <span className="search__snippet">
+              <span className="overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs">
                 {m.text.slice(0, m.start)}
                 <mark>{m.text.slice(m.start, m.end)}</mark>
                 {m.text.slice(m.end)}

@@ -84,33 +84,33 @@ export function AiPanel({ onAsk, onClose, request, contextLabel, modelLabel, tit
   };
 
   return (
-    <aside className="ai" aria-label={title}>
-      <header className="ai__header">
+    <aside className="flex min-h-0 w-[300px] shrink-0 flex-col border-l bg-card text-sm" aria-label={title}>
+      <header className="flex items-center gap-2 border-b px-2.5 py-2">
         <IconSparkle size={16} />
-        <div className="ai__titles">
-          <span className="ai__title">{title}</span>
-          {modelLabel && <span className="ai__model">{modelLabel}</span>}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{title}</span>
+          {modelLabel && <span className="text-xs text-muted-foreground">{modelLabel}</span>}
         </div>
-        <button type="button" className="ai__close" aria-label="Close assistant" onClick={onClose}>
+        <button type="button" className="cursor-pointer bg-transparent text-muted-foreground" aria-label="Close assistant" onClick={onClose}>
           <IconClose size={14} />
         </button>
       </header>
 
-      {contextLabel && <div className="ai__context">Context: {contextLabel}</div>}
+      {contextLabel && <div className="px-2.5 pt-1.5 text-xs text-muted-foreground">Context: {contextLabel}</div>}
 
-      <div ref={listRef} className="ai__messages" role="log" aria-live="polite">
-        {messages.length === 0 && <p className="ai__empty">Ask about the open file, or use the AI menu.</p>}
+      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2.5" role="log" aria-live="polite">
+        {messages.length === 0 && <p className="text-xs text-muted-foreground">Ask about the open file, or use the AI menu.</p>}
         {messages.map((m) => (
-          <div key={m.id} className={`ai__msg ai__msg--${m.role}`}>
+          <div key={m.id} className={`max-w-[92%] whitespace-pre-wrap rounded-md px-2.5 py-1.5 leading-relaxed ${m.role === "user" ? "self-end bg-primary text-primary-foreground" : m.role === "error" ? "self-start text-destructive" : "self-start border bg-background"}`}>
             {m.text}
           </div>
         ))}
-        {busy && <div className="ai__msg ai__msg--assistant ai__msg--pending">Thinking…</div>}
+        {busy && <div className="max-w-[92%] rounded-md px-2.5 py-1.5 leading-relaxed whitespace-pre-wrap self-start border bg-background text-muted-foreground">Thinking…</div>}
       </div>
 
-      <form className="ai__form" onSubmit={submit}>
+      <form className="flex gap-1.5 border-t p-2" onSubmit={submit}>
         <textarea
-          className="ai__input"
+          className="flex-1 resize-none rounded-md border border-input bg-background px-2 py-1.5 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           rows={2}
           value={draft}
           placeholder="Ask a question"
@@ -119,7 +119,7 @@ export function AiPanel({ onAsk, onClose, request, contextLabel, modelLabel, tit
           onKeyDown={onKeyDown}
           disabled={busy}
         />
-        <button type="submit" className="login__submit ai__send" disabled={busy || !draft.trim()}>
+        <button type="submit" className="mt-1 h-9 cursor-pointer rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-default disabled:opacity-60 self-end" disabled={busy || !draft.trim()}>
           Send
         </button>
       </form>

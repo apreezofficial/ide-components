@@ -318,22 +318,22 @@ export function FullIdeExample() {
   );
 
   const main = (
-    <div className="ide__main">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       {panelOpen ? (
         <SplitPane direction="vertical" initialSize={300} minSize={90}>
-          <div className="ide__editors">{editors}</div>
+          <div className="flex h-full min-h-0 flex-1">{editors}</div>
           <Terminal lines={termLines} onCommand={runCommand} onClear={() => setTermLines([])} />
         </SplitPane>
       ) : (
-        <div className="ide__editors">{editors}</div>
+        <div className="flex h-full min-h-0 flex-1">{editors}</div>
       )}
     </div>
   );
 
   const sidebar = (
-    <aside className="ide__explorer" aria-label={view === "search" ? "Search" : "Explorer"}>
-      <div className="ide__panel-title">{view === "search" ? "Search" : "Explorer"}</div>
-      <div className="ide__sidebar-body">
+    <aside className="flex h-full flex-col overflow-hidden bg-card" aria-label={view === "search" ? "Search" : "Explorer"}>
+      <div className="px-3.5 pt-2.5 pb-2 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">{view === "search" ? "Search" : "Explorer"}</div>
+      <div className="min-h-0 flex-1 overflow-auto px-2 pt-1 pb-3">
         {view === "search" ? (
           <SearchPanel documents={docs} onOpenMatch={(docId, line) => openDoc(docId, { line })} />
         ) : (
@@ -344,7 +344,7 @@ export function FullIdeExample() {
   );
 
   const workArea = (
-    <div className="ide__work">
+    <div className="flex min-h-0 min-w-0 flex-1">
       {view ? (
         <SplitPane initialSize={210} minSize={140}>
           {sidebar}
@@ -375,13 +375,13 @@ export function FullIdeExample() {
   };
 
   return (
-    <div className="ide" tabIndex={0} onKeyDown={hotkeys}>
+    <div className="flex h-[560px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm" tabIndex={0} onKeyDown={hotkeys}>
       <MenuBar menus={menus} />
-      <div className="ide__body">
-        <nav className="ide__activity" aria-label="Views">
+      <div className="flex min-h-0 flex-1">
+        <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-r bg-card py-2" aria-label="Views">
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-pressed={view === "explorer"}
             aria-label="Explorer"
             title="Explorer (Ctrl+Shift+E)"
@@ -391,7 +391,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-pressed={view === "search"}
             aria-label="Search"
             title="Search (Ctrl+Shift+F)"
@@ -401,7 +401,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-pressed={panelOpen}
             aria-label="Terminal"
             title="Terminal (Ctrl+`)"
@@ -411,7 +411,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-pressed={aiOpen}
             aria-label="Assistant"
             title="Assistant"
@@ -420,11 +420,11 @@ export function FullIdeExample() {
             <IconSparkle size={20} />
           </button>
 
-          <div className="ide__activity-spacer" />
+          <div className="flex-1" />
 
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-label={account ? `Signed in as ${account}. Sign out` : "Sign in"}
             title={account ? `Signed in as ${account}` : "Sign in"}
             onClick={() => (account ? signOut() : setLoginOpen(true))}
@@ -433,7 +433,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="ide__activity-btn"
+            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
             aria-label="Settings"
             title="Settings (Ctrl+,)"
             onClick={() => openSettings(settingsView)}

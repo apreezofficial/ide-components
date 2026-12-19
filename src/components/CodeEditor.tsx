@@ -9,6 +9,20 @@ import {
   type UIEvent,
 } from "react";
 
+const TOKEN_CLASS = {
+  comment: "text-[var(--syntax-comment)] italic",
+  string: "text-[var(--syntax-string)]",
+  number: "text-[var(--syntax-number)]",
+  keyword: "text-[var(--syntax-keyword)]",
+  type: "text-[var(--syntax-type)]",
+  fn: "text-[var(--syntax-fn)]",
+  heading: "text-[var(--syntax-keyword)] font-bold",
+  bullet: "text-[var(--syntax-number)]",
+} as const;
+
+const INPUT_BASE =
+  "relative min-w-0 flex-1 resize-none whitespace-pre overflow-auto border-0 bg-transparent p-2.5 px-3 m-0 font-[inherit] text-foreground outline-none caret-primary [tab-size:2] selection:bg-primary/30";
+
 export interface CursorPosition {
   /** 1-based line number. */
   line: number;
@@ -209,23 +223,23 @@ export function CodeEditor({
   };
 
   return (
-    <div className="editor" style={{ fontSize }}>
+    <div className="flex min-h-0 flex-1 bg-background font-mono leading-[21px]" style={{ fontSize }}>
       {lineNumbers && (
-      <div className="editor__gutter" ref={gutterRef} aria-hidden>
+      <div className="min-w-12 shrink-0 select-none overflow-hidden border-r px-3 py-2.5 pl-2.5 text-right text-muted-foreground opacity-60" ref={gutterRef} aria-hidden>
         {gutterLines.map((n) => (
           <div
             key={n}
-            className={n === caretLine ? "editor__line-no editor__line-no--active" : "editor__line-no"}
+            className={n === caretLine ? "h-[21px] text-foreground opacity-100" : "h-[21px]"}
           >
             {n}
           </div>
         ))}
       </div>
       )}
-      <div className="editor__content">
+      <div className="relative flex min-w-0 flex-1 overflow-hidden">
         {activeLine && (
         <div
-          className="editor__active-line"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[21px] bg-accent opacity-60"
           aria-hidden
           // 10px is the textarea's top padding; 21px is the line height.
           style={{ transform: `translateY(${10 + (caretLine - 1) * 21 - scrollTop}px)` }}
@@ -233,14 +247,14 @@ export function CodeEditor({
         )}
         {language !== "plain" && (
           <pre
-            className="editor__highlight"
+            className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-2.5 px-3 text-foreground [tab-size:2]"
             aria-hidden
             style={{ transform: `translate(${-scrollLeft}px, ${-scrollTop}px)` }}
           >
             {tokenLines(tokenize(value, language)).map((line, i) => (
-              <div key={i} className="editor__hl-line">
+              <div key={i} className="h-[21px]">
                 {line.map((t, j) => (
-                  <span key={j} className={t.kind === "plain" ? undefined : `tok tok--${t.kind}`}>
+                  <span key={j} className={t.kind === "plain" ? undefined : TOKEN_CLASS[t.kind]}>
                     {t.text}
                   </span>
                 ))}
@@ -250,7 +264,7 @@ export function CodeEditor({
         )}
         <textarea
           ref={textareaRef}
-          className={language !== "plain" ? "editor__input editor__input--highlighted" : "editor__input"}
+          className={`${INPUT_BASE}${language !== "plain" ? " text-transparent caret-primary" : ""}`}
           value={value}
           readOnly={readOnly}
           placeholder={placeholder}

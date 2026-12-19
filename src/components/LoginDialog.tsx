@@ -107,32 +107,32 @@ export function LoginForm({
   };
 
   return (
-    <div className="login">
+    <div className="flex flex-col gap-3">
       {providers.length > 0 && (
         <>
-          <div className="login__providers">
+          <div className="flex flex-col gap-2">
             {providers.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className="login__provider"
+                className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm text-foreground hover:border-primary disabled:cursor-default disabled:opacity-60"
                 disabled={busy}
                 onClick={() => attempt(p.id, p.run)}
               >
-                <span className="login__provider-icon">{p.icon}</span>
+                <span className="inline-flex w-[18px] justify-center">{p.icon}</span>
                 <span>{pending === p.id ? "Connecting…" : p.label}</span>
               </button>
             ))}
           </div>
-          <div className="login__or" role="separator">
+          <div className="flex items-center gap-2.5 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border before:content-[''] after:h-px after:flex-1 after:bg-border after:content-['']" role="separator">
             <span>or with email</span>
           </div>
         </>
       )}
 
-      <form className="login__form" onSubmit={handleSubmit} noValidate>
+      <form className="flex flex-col gap-3" onSubmit={handleSubmit} noValidate>
         {isSignUp && (
-          <label className="login__field" htmlFor={nameId}>
+          <label className="flex flex-col gap-1.5 text-sm [&_input]:h-9 [&_input]:rounded-md [&_input]:border [&_input]:border-input [&_input]:bg-background [&_input]:px-3 [&_input]:text-sm [&_input]:text-foreground [&_input]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:disabled]:opacity-60" htmlFor={nameId}>
             <span>Name</span>
             <input
               id={nameId}
@@ -145,7 +145,7 @@ export function LoginForm({
           </label>
         )}
 
-        <label className="login__field" htmlFor={emailId}>
+        <label className="flex flex-col gap-1.5 text-sm [&_input]:h-9 [&_input]:rounded-md [&_input]:border [&_input]:border-input [&_input]:bg-background [&_input]:px-3 [&_input]:text-sm [&_input]:text-foreground [&_input]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:disabled]:opacity-60" htmlFor={emailId}>
           <span>Email</span>
           <input
             id={emailId}
@@ -159,7 +159,7 @@ export function LoginForm({
           />
         </label>
 
-        <label className="login__field" htmlFor={passwordId}>
+        <label className="flex flex-col gap-1.5 text-sm [&_input]:h-9 [&_input]:rounded-md [&_input]:border [&_input]:border-input [&_input]:bg-background [&_input]:px-3 [&_input]:text-sm [&_input]:text-foreground [&_input]:outline-none [&_input:focus-visible]:ring-2 [&_input:focus-visible]:ring-ring [&_input:disabled]:opacity-60" htmlFor={passwordId}>
           <span>Password</span>
           <input
             id={passwordId}
@@ -173,22 +173,22 @@ export function LoginForm({
         </label>
 
         {error && (
-          <p className="login__error" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
 
-        <button type="submit" className="login__submit" disabled={busy}>
+        <button type="submit" className="mt-1 h-9 w-full cursor-pointer rounded-md bg-primary text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-default disabled:opacity-60" disabled={busy}>
           {pending === "form" ? "Working…" : isSignUp ? "Create account" : "Sign in"}
         </button>
       </form>
 
       {allowSignUp && (
-        <p className="login__switch">
+        <p className="text-center text-sm text-muted-foreground">
           {isSignUp ? "Already have an account? " : "New here? "}
           <button
             type="button"
-            className="login__link"
+            className="cursor-pointer bg-transparent p-0 text-primary underline underline-offset-4"
             onClick={() => {
               setMode(isSignUp ? "sign-in" : "sign-up");
               setError(null);
@@ -213,9 +213,9 @@ export function LoginDialog({ open, onClose, title = "Sign in", variant = "modal
   if (variant === "page") {
     if (!open) return null;
     return (
-      <div className="login-page">
-        <div className="login-page__card">
-          <h2 className="login-page__title">{title}</h2>
+      <div className="flex min-h-full items-start justify-center bg-background px-4 py-12">
+        <div className="w-full max-w-sm rounded-lg border bg-card p-6 shadow-sm">
+          <h2 className="mb-4 text-xl font-semibold">{title}</h2>
           <LoginForm key={session} {...form} />
         </div>
       </div>

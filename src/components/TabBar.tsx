@@ -124,7 +124,7 @@ export function TabBar({
 
   return (
     <div
-      className="tabbar"
+      className="flex shrink-0 overflow-x-auto border-b bg-secondary [scrollbar-width:none]"
       role="tablist"
       onDragOver={handleDragOver}
       onDragLeave={(e) => {
@@ -139,14 +139,14 @@ export function TabBar({
       {tabs.map((tab, i) => {
         const active = tab.id === activeId;
         const classes = [
-          "tabbar__tab",
-          active && "tabbar__tab--active",
-          tab.preview && "tabbar__tab--preview",
-          draggingId === tab.id && "tabbar__tab--dragging",
-          dropIndex === i && draggingId !== tab.id && "tabbar__tab--drop-before",
+          "group relative flex h-9 cursor-grab select-none items-center gap-2 whitespace-nowrap border-r px-3 text-[13px] text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing",
+          active && "bg-background text-foreground shadow-[inset_0_2px_0_var(--primary),inset_0_-1px_0_var(--background)]",
+          tab.preview && "italic",
+          draggingId === tab.id && "opacity-45",
+          dropIndex === i && draggingId !== tab.id && "before:absolute before:inset-y-1 before:left-0 before:z-10 before:w-[3px] before:rounded before:bg-primary before:shadow-[0_0_8px_var(--primary)] before:content-['']",
           dropIndex === tabs.length &&
             i === tabs.length - 1 &&
-            "tabbar__tab--drop-after",
+            "after:absolute after:inset-y-1 after:right-0 after:z-10 after:w-[3px] after:rounded after:bg-primary after:shadow-[0_0_8px_var(--primary)] after:content-['']",
         ]
           .filter(Boolean)
           .join(" ");
@@ -168,14 +168,14 @@ export function TabBar({
             onDragStart={(e) => handleDragStart(e, tab.id)}
             onDragEnd={reset}
           >
-            <span className="tabbar__title">
+            <span className="truncate">
               {tab.title}
-              {tab.dirty ? <span className="tabbar__dirty" aria-label="unsaved"> ●</span> : null}
+              {tab.dirty ? <span className="align-middle text-[10px] text-primary" aria-label="unsaved"> ●</span> : null}
             </span>
             {onClose && (
               <button
                 type="button"
-                className="tabbar__close"
+                className="grid size-[18px] cursor-pointer place-items-center rounded border-0 bg-transparent text-sm leading-none text-inherit opacity-60 hover:bg-accent group-hover:opacity-100"
                 draggable={false}
                 aria-label={`Close ${tab.title}`}
                 onClick={(e) => {

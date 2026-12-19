@@ -94,7 +94,7 @@ export function CommandPalette({
   return (
     <Modal open={open} onClose={onClose} title={title} width={520}>
       <input
-        className="palette__input"
+        className="w-full rounded-md border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
         data-autofocus
         value={query}
         placeholder={placeholder}
@@ -106,15 +106,15 @@ export function CommandPalette({
         aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
         aria-label={placeholder}
       />
-      <ul id="palette-list" className="palette__list" role="listbox">
-        {results.length === 0 && <li className="palette__empty">No matching commands</li>}
+      <ul id="palette-list" className="mt-2.5 max-h-80 list-none overflow-auto p-0" role="listbox">
+        {results.length === 0 && <li className="p-2.5 text-sm text-muted-foreground">No matching commands</li>}
         {results.map((item, i) => (
           <li
             key={item.id}
             id={`palette-${item.id}`}
             role="option"
             aria-selected={i === active}
-            className={`palette__item${i === active ? " palette__item--active" : ""}`}
+            className={`flex cursor-pointer justify-between gap-3 rounded-md px-2.5 py-2 text-sm${i === active ? " bg-primary/20" : ""}`}
             onMouseEnter={() => setActive(i)}
             onMouseDown={(e) => {
               e.preventDefault();
@@ -122,7 +122,7 @@ export function CommandPalette({
             }}
           >
             <span>{item.label}</span>
-            {item.hint && <span className="palette__hint">{item.hint}</span>}
+            {item.hint && <span className="font-mono text-xs text-muted-foreground">{item.hint}</span>}
           </li>
         ))}
       </ul>

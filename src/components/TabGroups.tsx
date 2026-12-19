@@ -295,7 +295,7 @@ export function TabGroups({
   };
 
   return (
-    <div className="tabgroups">
+    <div className="flex h-full w-full min-h-0 min-w-0">
       {state.groups.map((group) => {
         const tabs: EditorTab[] = group.tabIds.map((id) => ({
           id,
@@ -308,7 +308,7 @@ export function TabGroups({
         return (
           <section
             key={group.id}
-            className={`tabgroup${isActive ? " tabgroup--active" : ""}`}
+            className="relative flex min-w-0 flex-1 basis-0 flex-col [&+&]:border-l"
             onFocus={() => dispatch({ type: "focusGroup", groupId: group.id })}
           >
             <TabBar
@@ -324,7 +324,7 @@ export function TabGroups({
             />
 
             <div
-              className="tabgroup__body"
+              className="relative flex min-h-0 flex-1 flex-col"
               onDragOver={(e) => {
                 if (!readPayload(e)) return;
                 e.preventDefault();
@@ -370,11 +370,11 @@ export function TabGroups({
                   }
                 />
               ) : (
-                <div className="empty">Open a file to start editing</div>
+                <div className="grid flex-1 place-items-center text-sm text-muted-foreground">Open a file to start editing</div>
               )}
 
               {edge?.groupId === group.id && (
-                <div className={`tabgroup__drop tabgroup__drop--${edge.side}`} aria-hidden />
+                <div className={`pointer-events-none absolute inset-y-0 z-20 w-1/2 bg-primary/25 shadow-[inset_0_0_0_2px_var(--primary)] ${edge.side === "left" ? "left-0" : "right-0"}`} aria-hidden />
               )}
             </div>
           </section>
