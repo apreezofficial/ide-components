@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  LineNumbers,
+  type LineMarker,
+  type LineNumberMode,
   APIClient,
   AgentTaskList,
   AgentTimeline,
@@ -1031,6 +1035,51 @@ function Level5Example() {
   );
 }
 
+const LINE_SAMPLE = "import { sum } from './utils';\n\nexport function greet(name: string) {\n  return `Hello, ${name}`;\n}\n\nconsole.log(greet('world'), sum(1, 2));\nconsole.log(missing);\n";
+
+function LineNumbersExample() {
+  const [mode, setMode] = useState<LineNumberMode>("absolute");
+  const [caret, setCaret] = useState(1);
+  const [text, setText] = useState(LINE_SAMPLE);
+  const [breakpoints, setBreakpoints] = useState<number[]>([3]);
+  const lineCount = text.split("\n").length;
+  const markers: Partial<Record<number, LineMarker>> = {};
+  for (const b of breakpoints) markers[b] = "breakpoint";
+  const errLine = text.split("\n").findIndex((l) => l.includes("missing")) + 1;
+  if (errLine > 0) markers[errLine] = "error";
+  return (
+    <div className="grid gap-4 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <ToggleGroup value={[mode]} onValueChange={(v: string[]) => v[0] && setMode(v[0] as LineNumberMode)} variant="outline" size="sm">
+          <ToggleGroupItem value="absolute" aria-label="Absolute numbers">Absolute</ToggleGroupItem>
+          <ToggleGroupItem value="relative" aria-label="Relative numbers">Relative</ToggleGroupItem>
+        </ToggleGroup>
+        <span className="text-xs text-muted-foreground">Click a line number to toggle a breakpoint. Caret on line {caret}.</span>
+      </div>
+      <div className="flex h-64 overflow-hidden rounded-md border">
+        <CodeEditor
+          value={text}
+          onChange={setText}
+          language="ts"
+          lineNumberMode={mode}
+          gutterMarkers={markers}
+          onGutterClick={(line) => setBreakpoints((b) => (b.includes(line) ? b.filter((x) => x !== line) : [...b, line]))}
+          onCursorChange={(p) => setCaret(p.line)}
+        />
+      </div>
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        <span>{lineCount} lines</span>
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-red-500" /> breakpoint or error</span>
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-400" /> warning</span>
+      </div>
+      <div className="flex h-40 overflow-hidden rounded-md border">
+        <LineNumbers lineCount={8} activeLine={3} mode="relative" markers={{ 2: "added", 5: "modified", 7: "removed" }} />
+        <div className="p-2 text-xs text-muted-foreground">Standalone gutter. Relative mode, with the line 3 caret, shows 1 above and 2 below as distances.</div>
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1375,6 +1424,21 @@ const SECTIONS: SectionDoc[] = [
       { name: "DatabaseExplorer, SQLQueryEditor, DockerExplorer, BrowserPreview", type: "{ tables } / { onRun(sql) } / { containers, onToggle } / { initialUrl }", description: "Tables, a query editor with results, containers, and an embedded page with a URL bar." },
     ],
     example: <Level5Example />,
+  },
+  {
+    id: "line-numbers",
+    title: "LineNumbers",
+    summary:
+      "The gutter beside a code editor. It shows absolute or relative numbers, a marker dot per line (breakpoints, errors, warnings, added, modified, or removed lines), and calls back when a line is clicked. CodeEditor uses it, so set lineNumberMode, gutterMarkers and onGutterClick there.",
+    props: [
+      { name: "lineCount, activeLine", type: "number", description: "Lines in the document, and the caret line (1-based)." },
+      { name: "mode", type: "\"absolute\" | \"relative\"", description: "Relative numbers count the distance from the active line, except the active line itself." },
+      { name: "markers", type: "Partial<Record<number, LineMarker>>", description: "Dots by line. LineMarker is breakpoint, error, warning, added, modified or removed." },
+      { name: "onLineClick", type: "(line) => void", description: "Called with the 1-based line when the gutter is clicked." },
+      { name: "CodeEditor: lineNumberMode, gutterMarkers, onGutterClick", type: "same types as above", description: "The editor passes these through and keeps the gutter scrolled with the text." },
+      { name: "lineNumberMode helper", type: "lineNumberLabel(line, active, mode)", description: "The label for one line, for your own gutter." },
+    ],
+    example: <LineNumbersExample />,
   },
 ];
 

@@ -75,3 +75,4 @@ export * from "./Tools";
 export * from "./Git";
 export * from "./Agent";
 export * from "./Pro";
+export * from "./LineNumbers";

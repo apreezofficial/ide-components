@@ -1,3 +1,4 @@
+import { LineNumbers, type LineMarker, type LineNumberMode } from "./LineNumbers";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useEffect,
@@ -53,6 +54,12 @@ export interface CodeEditorProps {
   activeLine?: boolean;
   /** Spaces per Tab stop, for display. Set with tabSize. */
   fontSize?: number;
+  /** "absolute" (default) or "relative" numbers, relative to the caret line. */
+  lineNumberMode?: LineNumberMode;
+  /** Dots in the gutter, keyed by 1-based line, such as breakpoints or diagnostics. */
+  gutterMarkers?: Partial<Record<number, LineMarker>>;
+  /** Called with the 1-based line when the gutter is clicked. */
+  onGutterClick?: (line: number) => void;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -81,6 +88,9 @@ export function CodeEditor({
   lineNumbers = true,
   activeLine = true,
   fontSize = 13,
+  lineNumberMode = "absolute",
+  gutterMarkers,
+  onGutterClick,
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -91,10 +101,6 @@ export function CodeEditor({
   const [scrollLeft, setScrollLeft] = useState(0);
 
   const lineCount = useMemo(() => value.split("\n").length, [value]);
-  const gutterLines = useMemo(
-    () => Array.from({ length: lineCount }, (_, i) => i + 1),
-    [lineCount],
-  );
 
   useLayoutEffect(() => {
     const el = textareaRef.current;
@@ -225,16 +231,15 @@ export function CodeEditor({
   return (
     <div className="flex min-h-0 flex-1 bg-background font-mono leading-[21px]" style={{ fontSize }}>
       {lineNumbers && (
-      <div className="min-w-12 shrink-0 select-none overflow-hidden border-r px-3 py-2.5 pl-2.5 text-right text-muted-foreground opacity-60" ref={gutterRef} aria-hidden>
-        {gutterLines.map((n) => (
-          <div
-            key={n}
-            className={n === caretLine ? "h-[21px] text-foreground opacity-100" : "h-[21px]"}
-          >
-            {n}
-          </div>
-        ))}
-      </div>
+        <LineNumbers
+          ref={gutterRef}
+          lineCount={lineCount}
+          activeLine={caretLine}
+          mode={lineNumberMode}
+          markers={gutterMarkers}
+          onLineClick={onGutterClick}
+          className="min-w-12 border-r py-0 text-right opacity-80"
+        />
       )}
       <div className="relative flex min-w-0 flex-1 overflow-hidden">
         {activeLine && (
