@@ -32,3 +32,11 @@ export {
 } from "./CommandPalette";
 export { tokenize, tokenLines, languageFor, type Language, type Token, type TokenKind } from "./highlight";
 export type { CursorPosition } from "./CodeEditor";
+export {
+  SearchPanel,
+  searchDocuments,
+  type SearchPanelProps,
+  type SearchDocument,
+  type SearchMatch,
+} from "./SearchPanel";
+export type { EditorOptions } from "./TabGroups";

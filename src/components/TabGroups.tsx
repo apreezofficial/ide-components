@@ -20,7 +20,17 @@ export interface OpenRequest {
   docId: string;
   /** Open as a preview tab (replaced by the next preview). Default false. */
   preview?: boolean;
+  /** Move the caret to this 1-based line once the file is open. */
+  line?: number;
   nonce: number;
+}
+
+/** Editor display settings passed to every editor group. */
+export interface EditorOptions {
+  tabSize?: number;
+  fontSize?: number;
+  lineNumbers?: boolean;
+  activeLine?: boolean;
 }
 
 export interface TabGroupsProps {
@@ -34,6 +44,8 @@ export interface TabGroupsProps {
   onActiveChange?: (docId: string | null) => void;
   /** Called when the caret moves in the focused editor. */
   onCursorChange?: (docId: string, position: CursorPosition) => void;
+  /** Display settings for every editor group (tab size, font size, gutter). */
+  editor?: EditorOptions;
 }
 
 interface Group {
@@ -244,7 +256,9 @@ export function TabGroups({
   onChange,
   onActiveChange,
   onCursorChange,
+  editor = {},
 }: TabGroupsProps) {
+  const [reveal, setReveal] = useState<{ docId: string; line: number; nonce: number } | null>(null);
   const [state, dispatch] = useReducer(layoutReducer, initialOpenIds, initLayout);
 
   // The document in the focused group, reported to the parent.
@@ -264,7 +278,9 @@ export function TabGroups({
 
   // Open requests from outside (for example, a file tree click).
   useEffect(() => {
-    if (open) dispatch({ type: "open", docId: open.docId, preview: open.preview ?? false });
+    if (!open) return;
+    dispatch({ type: "open", docId: open.docId, preview: open.preview ?? false });
+    if (open.line) setReveal({ docId: open.docId, line: open.line, nonce: open.nonce });
     // Only a new nonce is a new request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open?.nonce]);
@@ -343,6 +359,15 @@ export function TabGroups({
                   }}
                   onCursorChange={(pos) => onCursorChange?.(group.activeId!, pos)}
                   language={languageFor(group.activeId)}
+                  tabSize={editor.tabSize}
+                  fontSize={editor.fontSize}
+                  lineNumbers={editor.lineNumbers}
+                  activeLine={editor.activeLine}
+                  revealLine={
+                    reveal && reveal.docId === group.activeId
+                      ? { line: reveal.line, nonce: reveal.nonce }
+                      : undefined
+                  }
                 />
               ) : (
                 <div className="empty">Open a file to start editing</div>

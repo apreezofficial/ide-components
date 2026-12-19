@@ -1,5 +1,6 @@
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -30,6 +31,14 @@ export interface CodeEditorProps {
   onCursorChange?: (position: CursorPosition) => void;
   /** Syntax colors. Default "plain" (no highlighting). */
   language?: Language;
+  /** Moves the caret to a line and scrolls it into view. Change `nonce` to repeat. */
+  revealLine?: { line: number; nonce: number };
+  /** Show the line-number gutter. Default true. */
+  lineNumbers?: boolean;
+  /** Highlight the line the caret is on. Default true. */
+  activeLine?: boolean;
+  /** Spaces per Tab stop, for display. Set with tabSize. */
+  fontSize?: number;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -54,6 +63,10 @@ export function CodeEditor({
   onSave,
   onCursorChange,
   language = "plain",
+  revealLine,
+  lineNumbers = true,
+  activeLine = true,
+  fontSize = 13,
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -64,7 +77,7 @@ export function CodeEditor({
   const [scrollLeft, setScrollLeft] = useState(0);
 
   const lineCount = useMemo(() => value.split("\n").length, [value]);
-  const lineNumbers = useMemo(
+  const gutterLines = useMemo(
     () => Array.from({ length: lineCount }, (_, i) => i + 1),
     [lineCount],
   );
@@ -76,6 +89,23 @@ export function CodeEditor({
       pendingCursor.current = null;
     }
   }, [value]);
+
+  // Jump to a requested line (for example, a search result).
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!revealLine || !el) return;
+    const lines = el.value.split("\n");
+    let offset = 0;
+    for (let i = 0; i < Math.min(revealLine.line - 1, lines.length); i++) {
+      offset += lines[i].length + 1;
+    }
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(offset, offset);
+    el.scrollTop = Math.max(0, (revealLine.line - 1) * 21 - el.clientHeight / 3);
+    report();
+    // Only a new nonce is a new request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealLine?.nonce]);
 
   const report = () => {
     const el = textareaRef.current;
@@ -179,9 +209,10 @@ export function CodeEditor({
   };
 
   return (
-    <div className="editor">
+    <div className="editor" style={{ fontSize }}>
+      {lineNumbers && (
       <div className="editor__gutter" ref={gutterRef} aria-hidden>
-        {lineNumbers.map((n) => (
+        {gutterLines.map((n) => (
           <div
             key={n}
             className={n === caretLine ? "editor__line-no editor__line-no--active" : "editor__line-no"}
@@ -190,13 +221,16 @@ export function CodeEditor({
           </div>
         ))}
       </div>
+      )}
       <div className="editor__content">
+        {activeLine && (
         <div
           className="editor__active-line"
           aria-hidden
           // 10px is the textarea's top padding; 21px is the line height.
           style={{ transform: `translateY(${10 + (caretLine - 1) * 21 - scrollTop}px)` }}
         />
+        )}
         {language !== "plain" && (
           <pre
             className="editor__highlight"
