@@ -872,3 +872,36 @@ body {
 .docs__box--tall {
   height: 380px;
 }
+
+/* ---------- CodeEditor: active line ---------- */
+.editor__line-no {
+  height: 21px;
+}
+
+.editor__line-no--active {
+  color: var(--fg);
+  opacity: 1;
+}
+
+.editor__content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.editor__active-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 21px;
+  background: var(--bg-hover);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.editor__content .editor__input {
+  position: relative;
+  background: transparent;
+}
