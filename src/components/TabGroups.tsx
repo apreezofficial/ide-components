@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState, type DragEvent } from "react";
-import { CodeEditor } from "./CodeEditor";
+import { CodeEditor, type CursorPosition } from "./CodeEditor";
 import {
   TAB_DRAG_TYPE,
   TabBar,
@@ -29,6 +29,10 @@ export interface TabGroupsProps {
   /** Opens a document when its request changes. */
   open?: OpenRequest | null;
   onChange?: (docId: string, content: string) => void;
+  /** Called when the focused document changes (null when none is open). */
+  onActiveChange?: (docId: string | null) => void;
+  /** Called when the caret moves in the focused editor. */
+  onCursorChange?: (docId: string, position: CursorPosition) => void;
 }
 
 interface Group {
@@ -237,8 +241,19 @@ export function TabGroups({
   initialOpenIds = [],
   open,
   onChange,
+  onActiveChange,
+  onCursorChange,
 }: TabGroupsProps) {
   const [state, dispatch] = useReducer(layoutReducer, initialOpenIds, initLayout);
+
+  // The document in the focused group, reported to the parent.
+  const focusedDoc =
+    state.groups.find((g) => g.id === state.activeGroupId)?.activeId ?? null;
+  useEffect(() => {
+    onActiveChange?.(focusedDoc);
+    // Only report when the document actually changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedDoc]);
   const [contents, setContents] = useState<Record<string, string>>(() =>
     Object.fromEntries(documents.map((d) => [d.id, d.content])),
   );
@@ -325,6 +340,7 @@ export function TabGroups({
                     dispatch({ type: "dirty", docId });
                     onChange?.(docId, value);
                   }}
+                  onCursorChange={(pos) => onCursorChange?.(group.activeId!, pos)}
                 />
               ) : (
                 <div className="empty">Open a file to start editing</div>
