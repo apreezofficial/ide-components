@@ -1,6 +1,47 @@
 import { useState, type ReactNode } from "react";
 import {
+  APIClient,
+  AgentTaskList,
+  AgentTimeline,
+  BlameAnnotation,
+  BranchPicker,
+  BrowserPreview,
+  ChangeReview,
+  ChatComposer,
+  ChatMessage,
+  CheckpointManager,
+  CodeBlock,
+  CollaborationPanel,
+  CommitHistory,
+  CommitInput,
+  ContextPicker,
+  DockerExplorer,
+  ExtensionCard,
+  ExtensionManager,
+  ExtensionMarketplace,
+  GitChangesList,
+  GitGraph,
+  KeybindingEditor,
+  MCPServerManager,
+  MergeConflictEditor,
+  ModelSelector,
+  PerformanceMonitor,
+  PortManager,
+  RemoteConnection,
+  SettingsEditor,
+  SourceControlPanel,
+  SQLQueryEditor,
+  StashManager,
+  TestExplorer,
+  TestResultViewer,
+  ThemeEditor,
+  TokenUsageIndicator,
+  ToolCallCard,
   BreakpointList,
+  type SettingDef,
+  type Keybinding,
+  type Extension,
+  type RemoteHost,
   CallStack,
   DebugConsole,
   DiagnosticsPanel,
@@ -894,6 +935,102 @@ function Level4Example() {
   );
 }
 
+function Level5Example() {
+  const [changes, setChanges] = useState([
+    { path: "src/components/Agent.tsx", status: "modified" as const, staged: true },
+    { path: "src/docs/Docs.tsx", status: "modified" as const, staged: false },
+    { path: "src/components/New.tsx", status: "untracked" as const, staged: false },
+  ]);
+  const [proposed, setProposed] = useState([
+    { id: "p1", file: "src/main.ts", original: "const x = 1;\nconsole.log(x);", modified: "const x = 2;\nconsole.log(x);" },
+  ]);
+  const [model, setModel] = useState("haiku");
+  const [theme, setTheme] = useState({ background: "#0f172a", foreground: "#e2e8f0", accent: "#38bdf8", muted: "#1e293b" });
+  const [settings, setSettings] = useState<SettingDef[]>([
+    { id: "wrap", label: "Word wrap", description: "Wrap long lines in the editor.", type: "boolean", value: true },
+    { id: "size", label: "Font size", type: "number", value: 14 },
+    { id: "eol", label: "Line endings", type: "choice", value: "LF", choices: ["LF", "CRLF"] },
+  ]);
+  const [bindings, setBindings] = useState<Keybinding[]>([{ id: "palette", command: "Open command palette", shortcut: "Ctrl+Shift+P" }, { id: "save", command: "Save file", shortcut: "Ctrl+S" }]);
+  const [exts, setExts] = useState<Extension[]>([
+    { id: "e1", name: "Prettier", publisher: "Prettier", description: "Format code on save.", installs: 9000000, installed: true, enabled: true },
+    { id: "e2", name: "ESLint", publisher: "Microsoft", description: "Lint JavaScript and TypeScript.", installs: 12000000, installed: true, enabled: false },
+    { id: "e3", name: "GitLens", publisher: "GitKraken", description: "Blame and history inside the editor.", installs: 8000000 },
+  ]);
+  const [conflicts, setConflicts] = useState([{ id: "c1", file: "src/app.ts", current: "const mode = 'dark';", incoming: "const mode = 'light';" }]);
+  const [tasks] = useState([{ id: "t1", label: "Read files", status: "done" as const }, { id: "t2", label: "Edit Docs.tsx", status: "running" as const }, { id: "t3", label: "Run tests", status: "queued" as const }]);
+  const [msgs] = useState([{ id: "m1", role: "user" as const, text: "Rename the button label." }, { id: "m2", role: "assistant" as const, text: "Done. I changed the label to Save." }]);
+  const [attached, setAttached] = useState<string[]>(["src/main.ts"]);
+  const [mcp, setMcp] = useState([{ id: "s1", name: "filesystem", transport: "stdio" as const, enabled: true, tools: 6 }, { id: "s2", name: "docs-search", transport: "http" as const, enabled: false, tools: 3 }]);
+  const [remotes, setRemotes] = useState<RemoteHost[]>([{ id: "h1", name: "build-box", address: "ssh dev@10.0.0.4", status: "offline" }]);
+  return (
+    <Tabs defaultValue="git" className="rounded-lg border bg-card p-4">
+      <TabsList>
+        <TabsTrigger value="git">Git</TabsTrigger>
+        <TabsTrigger value="ai">AI and agents</TabsTrigger>
+        <TabsTrigger value="pro">Professional</TabsTrigger>
+      </TabsList>
+      <TabsContent value="git" className="grid gap-5 pt-3">
+        <SourceControlPanel
+          branch="main"
+          changes={changes}
+          onToggleStaged={(c) => setChanges((cs) => cs.map((x) => (x.path === c.path ? { ...x, staged: !x.staged } : x)))}
+          onCommit={() => {}}
+          commits={[{ id: "a1b2c3d4", message: "feat: add Level 4", author: "apreezofficial", date: "today", refs: ["main"] }, { id: "e5f6a7b8", message: "fix: tab drag", author: "apreezofficial", date: "yesterday" }]}
+        />
+        <GitGraph commits={[{ id: "c3", message: "Merge feature", lane: 0, parents: ["c2", "c1"] }, { id: "c2", message: "Feature work", lane: 1, parents: ["c0"] }, { id: "c1", message: "Fix bug", lane: 0, parents: ["c0"] }, { id: "c0", message: "Initial commit", lane: 0, parents: [] }]} />
+        <BranchPicker branches={["main", "feature/tabs", "fix/drag"]} current="main" onCheckout={() => {}} onCreate={() => {}} />
+        <StashManager stashes={[{ id: "s1", message: "WIP: menus", date: "2 hours ago" }]} onApply={() => {}} onDrop={() => {}} />
+        <MergeConflictEditor conflicts={conflicts} onResolve={(id, choice) => setConflicts((cs) => cs.map((c) => (c.id === id ? { ...c, resolved: choice } : c)))} />
+        <BlameAnnotation author="apreezofficial" date="2 days ago" commit="a1b2c3d4e5" summary="feat: add menus" />
+        <CommitHistory commits={[]} />
+        <CommitInput stagedCount={0} onCommit={() => {}} />
+        <GitChangesList changes={changes} />
+      </TabsContent>
+      <TabsContent value="ai" className="grid gap-5 pt-3">
+        <div className="grid gap-3">
+          <ChatMessage role="user">Rename the button label.</ChatMessage>
+          <ChatMessage role="assistant" meta="just now">
+            Done. Here is the change:
+            <CodeBlock language="tsx" code={"<Button>Save</Button>"} onApply={() => {}} />
+          </ChatMessage>
+        </div>
+        <ChatComposer
+          onSend={() => {}}
+          attachments={attached}
+          onRemoveAttachment={(a) => setAttached((x) => x.filter((y) => y !== a))}
+          footer={<ModelSelector models={[{ id: "haiku", name: "Haiku 5.5", contextWindow: 200000 }, { id: "sonnet", name: "Sonnet 5.5", contextWindow: 200000 }]} value={model} onValueChange={setModel} />}
+        />
+        <ContextPicker items={[{ id: "1", label: "src/main.ts", kind: "file" }, { id: "2", label: "src/components", kind: "folder" }, { id: "3", label: "greet", kind: "symbol" }]} onPick={(i) => setAttached((a) => [...a, i.label])} />
+        <TokenUsageIndicator used={142000} limit={200000} />
+        <ChangeReview changes={proposed} onDecide={(id, status) => setProposed((p) => p.map((c) => (c.id === id ? { ...c, status } : c)))} />
+        <AgentTaskList tasks={tasks} />
+        <AgentTimeline events={[{ id: "1", time: "09:01", label: "Read src/main.ts" }, { id: "2", time: "09:02", label: "Proposed an edit", detail: "1 file" }]} />
+        <ToolCallCard name="read_file" input={'{ "path": "src/main.ts" }'} output={"const x = 1;"} status="ok" />
+        <CheckpointManager checkpoints={[{ id: "k1", label: "Before rename", time: "09:01" }]} onRestore={() => {}} />
+        <MCPServerManager servers={mcp} onToggle={(id, enabled) => setMcp((s) => s.map((x) => (x.id === id ? { ...x, enabled } : x)))} />
+      </TabsContent>
+      <TabsContent value="pro" className="grid gap-5 pt-3">
+        <SettingsEditor settings={settings} onChange={(id, value) => setSettings((s) => s.map((x) => (x.id === id ? { ...x, value } : x)))} />
+        <ThemeEditor tokens={theme} onChange={setTheme} />
+        <KeybindingEditor bindings={bindings} onChange={(id, shortcut) => setBindings((b) => b.map((x) => (x.id === id ? { ...x, shortcut } : x)))} />
+        <ExtensionManager extensions={exts} onToggle={(e, enabled) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, enabled } : y)))} />
+        <ExtensionMarketplace extensions={exts} onInstall={(e) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, installed: true, enabled: true } : y)))} />
+        <APIClient onSend={async () => ({ status: 200, timeMs: 42, body: { ok: true, items: [1, 2] } })} />
+        <PortManager ports={[{ port: 5173, process: "vite", listening: true }, { port: 8080, process: "api", listening: false }]} />
+        <PerformanceMonitor cpu={34} memory={512} history={[20, 25, 40, 35, 34, 50, 34]} />
+        <TestExplorer tests={[{ id: "suite", name: "Parser", children: [{ id: "t1", name: "reads tokens", status: "passed" }, { id: "t2", name: "errors on eof", status: "failed" }] }]} />
+        <TestResultViewer passed={1} failed={1} skipped={0} duration="1.2 s" failures={[{ name: "errors on eof", message: "Expected error, got undefined" }]} />
+        <RemoteConnection hosts={remotes} onConnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "connected" } : x)))} onDisconnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "offline" } : x)))} />
+        <CollaborationPanel people={[{ id: "a", name: "Ada", color: "#f472b6", file: "main.ts", line: 4 }, { id: "b", name: "Lin", color: "#34d399" }]} />
+        <DockerExplorer containers={[{ id: "c1", name: "postgres", image: "postgres:16", state: "running" }, { id: "c2", name: "redis", image: "redis:7", state: "stopped" }]} onToggle={() => {}} />
+        <SQLQueryEditor onRun={() => ({ columns: ["id", "name"], rows: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }] })} />
+        <BrowserPreview initialUrl="/favicon.svg" className="h-72" />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1212,6 +1349,32 @@ const SECTIONS: SectionDoc[] = [
       { name: "ImagePreview", type: "{ src, alt }", description: "Image with a zoom control and its pixel size." },
     ],
     example: <Level4Example />,
+  },
+  {
+    id: "level-5",
+    title: "Git, AI and pro tools",
+    summary:
+      "Source control (changes, commits, branches, stashes, conflicts, graph, blame), AI and agent pieces (chat, composer, model picker, context, review, tasks, tool calls, permissions, usage, MCP), and professional tools (extensions, settings, themes, keybindings, API client, environments, ports, performance, tests, remote, collaboration, database, Docker, browser preview). All of them take data and callbacks, so you connect them to your own backend.",
+    props: [
+      { name: "SourceControlPanel", type: "{ branch, changes, onToggleStaged, onCommit, commits }", description: "Full source-control sidebar in one component." },
+      { name: "GitChangesList, CommitInput, CommitHistory", type: "{ changes, onToggleStaged? } / { stagedCount, onCommit } / { commits, onSelect? }", description: "Changed files grouped by staged state, a commit box, and the history." },
+      { name: "GitGraph", type: "{ commits: { id, message, lane, parents }[] }", description: "Commit lanes drawn as SVG." },
+      { name: "BranchPicker, StashManager, MergeConflictEditor", type: "{ branches, current, onCheckout, onCreate? } / { stashes, onApply, onDrop } / { conflicts, onResolve }", description: "Switch and create branches, apply or drop stashes, and resolve conflicts." },
+      { name: "ChatMessage, ChatComposer, CodeBlock", type: "{ role, children } / { onSend, attachments?, footer? } / { code, onApply? }", description: "Conversation messages, prompt box with attachments, and code with Apply." },
+      { name: "ModelSelector, ContextPicker, TokenUsageIndicator", type: "{ models, value, onValueChange } / { items, onPick } / { used, limit }", description: "Choose a model, attach files and symbols, and show context use." },
+      { name: "ChangeReview, InlineDiff", type: "{ changes, onDecide } / { original, modified }", description: "Accept or reject proposed edits, file by file." },
+      { name: "AgentTaskList, AgentTimeline, ToolCallCard", type: "{ tasks } / { events } / { name, input, output?, status }", description: "What the agent is doing, when, and which tools it ran." },
+      { name: "PermissionDialog", type: "{ open, action, target, onAllow, onDeny }", description: "Asks before a sensitive action runs." },
+      { name: "CheckpointManager, ConversationHistory, MCPServerManager", type: "{ checkpoints, onRestore } / { conversations, onOpen } / { servers, onToggle }", description: "Restore earlier states, reopen past conversations, and switch MCP servers." },
+      { name: "SettingsEditor, ThemeEditor, KeybindingEditor", type: "{ settings, onChange } / { tokens, onChange } / { bindings, onChange }", description: "Visual settings, theme colors with a preview, and shortcut editing." },
+      { name: "ExtensionMarketplace, ExtensionManager, ExtensionCard", type: "{ extensions, onInstall } / { extensions, onToggle }", description: "Search and install extensions, and enable or disable them." },
+      { name: "APIClient, ResponseViewer", type: "{ onSend } / { response }", description: "Send HTTP requests and inspect the JSON response." },
+      { name: "EnvironmentManager, PortManager, PerformanceMonitor", type: "{ vars, onChange } / { ports, onToggle? } / { cpu, memory, history }", description: "Environment variables, listening ports, and CPU and memory history." },
+      { name: "TestExplorer, TestResultViewer", type: "{ tests, onSelect?, onRun? } / { passed, failed, skipped, failures? }", description: "Test tree with states, and a result summary with failure messages." },
+      { name: "RemoteConnection, CollaborationPanel, RemoteCursor", type: "{ hosts, onConnect, onDisconnect } / { people } / { name, color, top, left }", description: "SSH hosts, people working in the file, and a collaborator's caret." },
+      { name: "DatabaseExplorer, SQLQueryEditor, DockerExplorer, BrowserPreview", type: "{ tables } / { onRun(sql) } / { containers, onToggle } / { initialUrl }", description: "Tables, a query editor with results, containers, and an embedded page with a URL bar." },
+    ],
+    example: <Level5Example />,
   },
 ];
 

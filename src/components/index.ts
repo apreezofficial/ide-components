@@ -72,3 +72,6 @@ export * from "./Chrome";
 export * from "./Explorer";
 export * from "./Viewers";
 export * from "./Tools";
+export * from "./Git";
+export * from "./Agent";
+export * from "./Pro";
