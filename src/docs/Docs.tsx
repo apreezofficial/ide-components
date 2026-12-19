@@ -1,0 +1,441 @@
+import { useState, type ReactNode } from "react";
+import {
+  CodeEditor,
+  FileTree,
+  SplitPane,
+  StatusBar,
+  TabBar,
+  Terminal,
+  resolveType,
+  type FileNode,
+  type FileTreeVariant,
+  type TerminalLine,
+} from "../components";
+import { THEMES, ThemePicker, useTheme, type ThemeId } from "../theme";
+
+function ThemeGallery() {
+  const { themeId, setThemeId } = useTheme();
+  return (
+    <div className="theme-gallery">
+      {Object.values(THEMES).map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          className={`theme-card${t.id === themeId ? " theme-card--active" : ""}`}
+          onClick={() => setThemeId(t.id as ThemeId)}
+          aria-pressed={t.id === themeId}
+        >
+          <span className="theme-card__swatch" style={{ background: t.tokens.bg }}>
+            <span style={{ background: t.tokens["bg-panel"] }} />
+            <span style={{ background: t.tokens.accent }} />
+            <span style={{ background: t.tokens["chip-folder"] }} />
+            <span style={{ background: t.tokens["chip-link"] }} />
+          </span>
+          <span className="theme-card__name">{t.name}</span>
+          <span className="theme-card__mode">{t.mode}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface PropDoc {
+  name: string;
+  type: string;
+  description: string;
+}
+
+interface SectionDoc {
+  id: string;
+  title: string;
+  summary: string;
+  props: PropDoc[];
+  example: ReactNode;
+}
+
+const TREE: FileNode[] = [
+  {
+    name: "src",
+    path: "src",
+    children: [
+      { name: "main.ts", path: "src/main.ts" },
+      { name: "utils.ts", path: "src/utils.ts" },
+    ],
+  },
+  { name: "README.md", path: "README.md" },
+  { name: "docs", path: "docs", type: "folder", children: [] },
+  { name: "current.ts", path: "current.ts", type: "symlink" },
+];
+
+function SplitPaneExample() {
+  return (
+    <div className="docs__box docs__box--short">
+      <SplitPane initialSize={120} minSize={60}>
+        <div className="docs__pad">Left pane</div>
+        <div className="docs__pad">Right pane. Drag the divider.</div>
+      </SplitPane>
+    </div>
+  );
+}
+
+function TabBarExample() {
+  const [tabs, setTabs] = useState([
+    { id: "a", title: "main.ts" },
+    { id: "b", title: "utils.ts", dirty: true },
+    { id: "c", title: "README.md" },
+  ]);
+  const [active, setActive] = useState<string | null>("a");
+  return (
+    <div className="docs__box docs__box--short">
+      <TabBar
+        tabs={tabs}
+        activeId={active}
+        onSelect={setActive}
+        onClose={(id) => {
+          setTabs((t) => t.filter((x) => x.id !== id));
+          setActive((cur) => (cur === id ? null : cur));
+        }}
+      />
+      <div className="docs__pad">Active: {active ?? "none"}</div>
+    </div>
+  );
+}
+
+function FileTreeExample() {
+  const [selected, setSelected] = useState<string | null>(null);
+  const picked = TREE.flatMap(function walk(n: FileNode): FileNode[] {
+    return [n, ...(n.children ?? []).flatMap(walk)];
+  }).find((n) => n.path === selected);
+  const variants: { id: FileTreeVariant; label: string }[] = [
+    { id: "default", label: "default" },
+    { id: "compact", label: "compact" },
+    { id: "boxed", label: "boxed" },
+  ];
+  return (
+    <div className="docs__variants">
+      {variants.map((v) => (
+        <div key={v.id} className="docs__variant">
+          <div className="docs__variant-label">variant="{v.label}"</div>
+          <div className="docs__box">
+            <div className="docs__explorer">
+              <FileTree
+                nodes={TREE}
+                selectedPath={selected}
+                onSelect={(n) => setSelected(n.path)}
+                variant={v.id}
+              />
+            </div>
+            <div className="docs__pad docs__muted">
+              {picked
+                ? `Selected ${picked.path} (type: ${resolveType(picked)})`
+                : "Click a folder to expand it, or a file to select it."}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const DEEP_TREE: FileNode[] = [
+  {
+    name: "app",
+    path: "app",
+    children: [
+      {
+        name: "(auth)",
+        path: "app/(auth)",
+        children: [
+          {
+            name: "login",
+            path: "app/(auth)/login",
+            children: [
+              { name: "page.tsx", path: "app/(auth)/login/page.tsx" },
+              { name: "actions.ts", path: "app/(auth)/login/actions.ts" },
+            ],
+          },
+        ],
+      },
+      {
+        name: "dashboard",
+        path: "app/dashboard",
+        children: [
+          {
+            name: "settings",
+            path: "app/dashboard/settings",
+            children: [
+              {
+                name: "profile",
+                path: "app/dashboard/settings/profile",
+                children: [
+                  {
+                    name: "avatar.png",
+                    path: "app/dashboard/settings/profile/avatar.png",
+                    type: "file",
+                  },
+                  {
+                    name: "page.tsx",
+                    path: "app/dashboard/settings/profile/page.tsx",
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { name: "layout.tsx", path: "app/layout.tsx" },
+    ],
+  },
+  {
+    name: "components",
+    path: "components",
+    children: [
+      {
+        name: "ui",
+        path: "components/ui",
+        children: [
+          {
+            name: "button",
+            path: "components/ui/button",
+            children: [
+              { name: "index.tsx", path: "components/ui/button/index.tsx" },
+              { name: "button.css", path: "components/ui/button/button.css" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { name: "package.json", path: "package.json" },
+];
+
+function NestedTreeExample() {
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <div className="docs__variants">
+      {(["default", "boxed"] as FileTreeVariant[]).map((v) => (
+        <div key={v} className="docs__variant">
+          <div className="docs__variant-label">
+            variant="{v}" · defaultExpanded
+          </div>
+          <div className="docs__box">
+            <div className="docs__explorer">
+              <FileTree
+                nodes={DEEP_TREE}
+                selectedPath={selected}
+                onSelect={(n) => setSelected(n.path)}
+                variant={v}
+                defaultExpanded
+              />
+            </div>
+            <div className="docs__pad docs__muted">
+              {selected ?? "Click a file to select it. Folders collapse on click."}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CodeEditorExample() {
+  const [value, setValue] = useState(
+    "export function greet(name: string) {\n  return `Hello, ${name}`;\n}\n",
+  );
+  return (
+    <div className="docs__box docs__box--short">
+      <CodeEditor value={value} onChange={setValue} />
+    </div>
+  );
+}
+
+let lineId = 0;
+const line = (text: string, kind: TerminalLine["kind"] = "output"): TerminalLine => ({
+  id: lineId++,
+  text,
+  kind,
+});
+
+function TerminalExample() {
+  const [lines, setLines] = useState<TerminalLine[]>([
+    line("Try: help, echo hi, clear"),
+  ]);
+  const run = (command: string) => {
+    const [cmd, ...args] = command.split(" ");
+    if (cmd === "clear") return setLines([]);
+    const out = [line(`$ ${command}`, "input")];
+    if (cmd === "help") out.push(line("Commands: help, echo <text>, clear"));
+    else if (cmd === "echo") out.push(line(args.join(" ")));
+    else out.push(line(`command not found: ${cmd}`, "error"));
+    setLines((prev) => [...prev, ...out]);
+  };
+  return (
+    <div className="docs__box docs__box--short">
+      <Terminal lines={lines} onCommand={run} />
+    </div>
+  );
+}
+
+function StatusBarExample() {
+  return (
+    <div className="docs__box">
+      <StatusBar
+        items={[
+          { id: "branch", label: "main" },
+          { id: "file", label: "src/main.ts" },
+          { id: "lines", label: "4 lines", align: "right" },
+        ]}
+      />
+    </div>
+  );
+}
+
+const SECTIONS: SectionDoc[] = [
+  {
+    id: "split-pane",
+    title: "SplitPane",
+    summary:
+      "Two panes separated by a draggable handle. Stack them with direction=\"vertical\". The parent must give it a height or width.",
+    props: [
+      { name: "direction", type: "\"horizontal\" | \"vertical\"", description: "Side by side (default) or stacked." },
+      { name: "initialSize", type: "number", description: "Starting size in px of the first pane. Default 240." },
+      { name: "minSize", type: "number", description: "Smallest size in px for either pane. Default 80." },
+      { name: "children", type: "[ReactNode, ReactNode]", description: "Exactly two panes." },
+    ],
+    example: <SplitPaneExample />,
+  },
+  {
+    id: "tab-bar",
+    title: "TabBar",
+    summary:
+      "A row of open-file tabs. Pass onClose to show a close button on each tab. A dirty tab shows a dot.",
+    props: [
+      { name: "tabs", type: "EditorTab[]", description: "{ id, title, dirty? } for each open tab." },
+      { name: "activeId", type: "string | null", description: "The selected tab's id." },
+      { name: "onSelect", type: "(id) => void", description: "Called when a tab is clicked." },
+      { name: "onClose", type: "(id) => void", description: "Optional. Shows the close button." },
+    ],
+    example: <TabBarExample />,
+  },
+  {
+    id: "file-tree",
+    title: "FileTree",
+    summary:
+      "A nested explorer with three node types: folder (expands on click), file, and symlink. Omit type to infer folder or file from children.",
+    props: [
+      { name: "nodes", type: "FileNode[]", description: "The top-level entries." },
+      { name: "selectedPath", type: "string | null", description: "Path of the highlighted entry." },
+      { name: "onSelect", type: "(node) => void", description: "Called for files and symlinks." },
+      { name: "FileNode.type", type: "\"folder\" | \"file\" | \"symlink\"", description: "Optional. Defaults from children." },
+      { name: "variant", type: "\"default\" | \"compact\" | \"boxed\"", description: "Visual style. Default \"default\"." },
+    ],
+    example: (
+      <>
+        <FileTreeExample />
+        <h3>Nested</h3>
+        <NestedTreeExample />
+      </>
+    ),
+  },
+  {
+    id: "code-editor",
+    title: "CodeEditor",
+    summary:
+      "A plain-text editor with a line-number gutter. The Tab key inserts spaces instead of moving focus.",
+    props: [
+      { name: "value", type: "string", description: "The text in the editor." },
+      { name: "onChange", type: "(value) => void", description: "Called on every edit." },
+      { name: "readOnly", type: "boolean", description: "Disables editing. Default false." },
+      { name: "tabSize", type: "number", description: "Spaces inserted by Tab. Default 2." },
+      { name: "placeholder", type: "string", description: "Shown when the editor is empty." },
+    ],
+    example: <CodeEditorExample />,
+  },
+  {
+    id: "terminal",
+    title: "Terminal",
+    summary:
+      "An output log with a command input at the bottom. You run the commands yourself in onCommand; it does not execute anything.",
+    props: [
+      { name: "lines", type: "TerminalLine[]", description: "The output so far. Kind is input, output or error." },
+      { name: "onCommand", type: "(command) => void", description: "Called with the text on Enter." },
+      { name: "prompt", type: "string", description: "Prompt symbol. Default \"$\"." },
+    ],
+    example: <TerminalExample />,
+  },
+  {
+    id: "status-bar",
+    title: "StatusBar",
+    summary:
+      "A thin footer for status text. Items align left by default; set align=\"right\" to move one to the right.",
+    props: [
+      { name: "items", type: "StatusItem[]", description: "{ id, label, align? } for each item." },
+    ],
+    example: <StatusBarExample />,
+  },
+];
+
+export function Docs() {
+  return (
+    <div className="docs">
+      <nav className="docs__nav" aria-label="Components">
+        <div className="docs__brand">ide-components</div>
+        <ThemePicker />
+        <a href="#intro">Introduction</a>
+        {SECTIONS.map((s) => (
+          <a key={s.id} href={`#${s.id}`}>
+            {s.title}
+          </a>
+        ))}
+      </nav>
+
+      <main className="docs__main">
+        <section id="intro">
+          <h1>ide-components</h1>
+          <p>
+            All the components you need to build your own IDE, in one place.
+            Each section below shows a component, its props, and a live example.
+          </p>
+          <h3>Themes</h3>
+          <p>
+            Every component reads its colors from theme variables. Pick a theme
+            here or in the sidebar, and your choice is remembered.
+          </p>
+          <ThemeGallery />
+          <h3>Install and run</h3>
+          <pre className="docs__code">{`npm install
+npm run dev     # docs at http://localhost:5173
+npm run build   # typecheck and production build`}</pre>
+        </section>
+
+        {SECTIONS.map((s) => (
+          <section key={s.id} id={s.id} className="docs__section">
+            <h2>{s.title}</h2>
+            <p>{s.summary}</p>
+            <h3>Props</h3>
+            <table className="docs__table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.props.map((p) => (
+                  <tr key={p.name}>
+                    <td><code>{p.name}</code></td>
+                    <td><code>{p.type}</code></td>
+                    <td>{p.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <h3>Example</h3>
+            {s.example}
+          </section>
+        ))}
+      </main>
+    </div>
+  );
+}

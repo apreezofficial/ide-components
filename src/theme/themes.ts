@@ -1,0 +1,131 @@
+/**
+ * Every color the components use. Each theme sets all of them.
+ * They become CSS variables: --bg, --bg-panel, --accent, and so on.
+ */
+export interface ThemeTokens {
+  /** Main background: editor and terminal. */
+  bg: string;
+  /** Side panels: explorer and docs navigation. */
+  "bg-panel": string;
+  /** Inactive tabs and the tab strip. */
+  "bg-tab": string;
+  /** The selected tab. */
+  "bg-tab-active": string;
+  /** Hover and selected-row background. */
+  "bg-hover": string;
+  border: string;
+  fg: string;
+  "fg-muted": string;
+  accent: string;
+  "accent-fg": string;
+  error: string;
+  /** Command input and links. */
+  info: string;
+  "chip-folder": string;
+  "chip-file": string;
+  "chip-link": string;
+}
+
+export type ThemeMode = "dark" | "light";
+
+export interface Theme {
+  id: string;
+  name: string;
+  mode: ThemeMode;
+  tokens: ThemeTokens;
+}
+
+export const THEMES = {
+  midnight: {
+    id: "midnight",
+    name: "Midnight",
+    mode: "dark",
+    tokens: {
+      bg: "#0f1117",
+      "bg-panel": "#161922",
+      "bg-tab": "#161922",
+      "bg-tab-active": "#0f1117",
+      "bg-hover": "#232734",
+      border: "#2a2f3d",
+      fg: "#e6e9f2",
+      "fg-muted": "#8a91a6",
+      accent: "#6c8cff",
+      "accent-fg": "#ffffff",
+      error: "#ff7b8a",
+      info: "#8fb8ff",
+      "chip-folder": "#f5c26b",
+      "chip-file": "#8fb8ff",
+      "chip-link": "#c39bff",
+    },
+  },
+  daylight: {
+    id: "daylight",
+    name: "Daylight",
+    mode: "light",
+    tokens: {
+      bg: "#ffffff",
+      "bg-panel": "#f6f7f9",
+      "bg-tab": "#eceef2",
+      "bg-tab-active": "#ffffff",
+      "bg-hover": "#e6e9ef",
+      border: "#d9dde6",
+      fg: "#1d2330",
+      "fg-muted": "#6b7385",
+      accent: "#3b6cf6",
+      "accent-fg": "#ffffff",
+      error: "#d6336c",
+      info: "#1c5fd6",
+      "chip-folder": "#d9a13b",
+      "chip-file": "#3b6cf6",
+      "chip-link": "#9b59d0",
+    },
+  },
+  dracula: {
+    id: "dracula",
+    name: "Dracula",
+    mode: "dark",
+    tokens: {
+      bg: "#282a36",
+      "bg-panel": "#21222c",
+      "bg-tab": "#21222c",
+      "bg-tab-active": "#282a36",
+      "bg-hover": "#44475a",
+      border: "#3a3d4d",
+      fg: "#f8f8f2",
+      "fg-muted": "#9aa0b4",
+      accent: "#bd93f9",
+      "accent-fg": "#282a36",
+      error: "#ff5555",
+      info: "#8be9fd",
+      "chip-folder": "#f1fa8c",
+      "chip-file": "#8be9fd",
+      "chip-link": "#ff79c6",
+    },
+  },
+  nord: {
+    id: "nord",
+    name: "Nord",
+    mode: "dark",
+    tokens: {
+      bg: "#2e3440",
+      "bg-panel": "#272c36",
+      "bg-tab": "#272c36",
+      "bg-tab-active": "#2e3440",
+      "bg-hover": "#3b4252",
+      border: "#434c5e",
+      fg: "#eceff4",
+      "fg-muted": "#9099a8",
+      accent: "#88c0d0",
+      "accent-fg": "#2e3440",
+      error: "#bf616a",
+      info: "#81a1c1",
+      "chip-folder": "#ebcb8b",
+      "chip-file": "#81a1c1",
+      "chip-link": "#b48ead",
+    },
+  },
+} as const satisfies Record<string, Theme>;
+
+export type ThemeId = keyof typeof THEMES;
+
+export const DEFAULT_THEME_ID: ThemeId = "midnight";
