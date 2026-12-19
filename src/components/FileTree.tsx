@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 /**
  * The three kinds of entry in the tree:
@@ -62,8 +62,34 @@ export function FileTree({
   variant = "default",
   defaultExpanded = false,
 }: FileTreeProps) {
+  // Arrow keys move focus between visible rows, like a native tree.
+  const handleKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    const rows = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>('[role="treeitem"]'),
+    );
+    const current = rows.indexOf(document.activeElement as HTMLElement);
+    if (current === -1) return;
+    const row = rows[current];
+
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = rows[current + (e.key === "ArrowDown" ? 1 : -1)];
+      next?.focus();
+    } else if (e.key === "ArrowRight" && row.getAttribute("aria-expanded") === "false") {
+      e.preventDefault();
+      row.click();
+    } else if (e.key === "ArrowLeft" && row.getAttribute("aria-expanded") === "true") {
+      e.preventDefault();
+      row.click();
+    }
+  };
+
   return (
-    <ul className={`filetree filetree--${variant}`} role="tree">
+    <ul
+      className={`filetree filetree--${variant}`}
+      role="tree"
+      onKeyDown={handleKeyDown}
+    >
       {nodes.map((node) => (
         <FileTreeItem
           key={node.path}
