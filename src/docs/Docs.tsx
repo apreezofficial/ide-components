@@ -1,5 +1,21 @@
 import { useState, type ReactNode } from "react";
 import {
+  ActionContextMenu,
+  ColorPicker,
+  ComboboxField,
+  ConfirmDialog,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  ListView,
+  PathBreadcrumbs,
+  SearchInput,
+  Sections,
+  ShortcutRecorder,
+  Toaster,
+  TreeView,
+  toast,
+  Button,
   Badge,
   IconButton,
   Kbd,
@@ -583,6 +599,94 @@ function PrimitivesExample() {
   );
 }
 
+const TABLE_ROWS = [
+  { id: "1", name: "main.ts", size: 1420, modified: "2 hours ago" },
+  { id: "2", name: "utils.ts", size: 980, modified: "yesterday" },
+  { id: "3", name: "README.md", size: 3200, modified: "last week" },
+];
+
+function Level2Example() {
+  const [query, setQuery] = useState("");
+  const [selectedNode, setSelectedNode] = useState<string | null>("src-main");
+  const [selectedItem, setSelectedItem] = useState<string | null>("a");
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [color, setColor] = useState("#3b82f6");
+  const [shortcut, setShortcut] = useState<string | null>("Ctrl+Shift+P");
+  const [combo, setCombo] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [path, setPath] = useState(["project", "src", "components"]);
+  const items = Array.from({ length: 500 }, (_, i) => ({ id: String.fromCharCode(97 + (i % 26)) + i, label: `Item ${i + 1}`, description: i % 3 === 0 ? "Has a description" : undefined }));
+  const filtered = items.filter((i) => i.label.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <div className="grid gap-6 rounded-lg border bg-card p-5">
+      <Toaster />
+      <SearchInput value={query} onValueChange={setQuery} label="Search files" />
+      <PathBreadcrumbs segments={path.map((p, i) => ({ id: String(i), label: p }))} onNavigate={(seg) => setPath(path.slice(0, Number(seg.id) + 1))} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TreeView
+          label="Project tree"
+          selectedId={selectedNode}
+          onSelect={(n) => setSelectedNode(n.id)}
+          defaultExpandedIds={["src"]}
+          nodes={[
+            { id: "src", label: "src", children: [{ id: "src-main", label: "main.ts" }, { id: "src-utils", label: "utils.ts" }] },
+            { id: "readme", label: "README.md" },
+          ]}
+        />
+        <div className="grid gap-2">
+          <ListView label="Results" items={filtered.slice(0, 500)} selectedId={selectedItem} onSelect={(i) => setSelectedItem(i.id)} height={200} />
+          <span className="text-xs text-muted-foreground">{filtered.length} items, drawn with virtualization</span>
+        </div>
+      </div>
+      <DataTable
+        label="Files"
+        selectable
+        selectedKeys={selectedRows}
+        onSelectionChange={setSelectedRows}
+        rowKey={(r) => r.id}
+        columns={[
+          { id: "name", header: "Name", sortable: true, accessor: (r) => r.name },
+          { id: "size", header: "Size", sortable: true, align: "right", accessor: (r) => r.size, render: (r) => `${(r.size / 1024).toFixed(1)} KB` },
+          { id: "modified", header: "Modified", accessor: (r) => r.modified },
+        ]}
+        rows={TABLE_ROWS}
+      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <ColorPicker label="Accent color" value={color} onValueChange={setColor} swatches={["#3b82f6", "#22c55e", "#f59e0b", "#ef4444"]} />
+        <ShortcutRecorder label="Open palette" value={shortcut} onValueChange={setShortcut} />
+        <ComboboxField label="Language" value={combo} onValueChange={setCombo} options={[{ value: "ts", label: "TypeScript" }, { value: "py", label: "Python" }, { value: "rs", label: "Rust" }]} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => toast.success("File saved")}>Show toast</Button>
+        <Button variant="outline" onClick={() => setConfirmOpen(true)}>Delete file…</Button>
+        <ActionContextMenu
+          actions={[
+            { id: "open", label: "Open", hint: "Enter", run: () => toast("Opened") },
+            { id: "rename", label: "Rename", run: () => toast("Rename") },
+            { id: "delete", label: "Delete", danger: true, separatorBefore: true, run: () => setConfirmOpen(true) },
+          ]}
+        >
+          <span className="inline-flex h-8 items-center rounded-md border px-3 text-sm">Right-click me</span>
+        </ActionContextMenu>
+      </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Delete this file?"
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => toast.error("Deleted")}
+      />
+      <Sections defaultOpen={["a"]} sections={[{ id: "a", title: "Problems", content: <Text variant="muted">No problems found.</Text> }, { id: "b", title: "Output", content: <Text variant="muted">Build finished.</Text> }]} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <EmptyState title="No open editors" description="Open a file from the explorer to start." action={{ label: "Open file", onClick: () => toast("Open") }} />
+        <ErrorState message="The file could not be read." onRetry={() => toast("Retrying")} details="ENOENT: no such file" />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -832,6 +936,29 @@ const SECTIONS: SectionDoc[] = [
       { name: "Badge, Kbd, Skeleton", type: "shadcn primitives", description: "Status labels, keyboard keys, and loading placeholders." },
     ],
     example: <PrimitivesExample />,
+  },
+  {
+    id: "level-2",
+    title: "Interactive",
+    summary:
+      "Search, tree, list, table, color, shortcut, combobox, sections, breadcrumbs, context menu, confirm dialog, toasts, and the empty and error states. Click, type, and arrow-key through the live example.",
+    props: [
+      { name: "SearchInput", type: "{ value, onValueChange, label?, filter? }", description: "Search box with an icon, clear button and Escape to clear." },
+      { name: "TreeView", type: "{ nodes, selectedId?, onSelect?, label, defaultExpandedIds? }", description: "Hierarchy with arrow-key navigation (Right and Left expand and collapse)." },
+      { name: "ListView", type: "{ items, selectedId?, onSelect?, label, virtual?, height? }", description: "Selectable list that draws only visible rows, so it stays fast with thousands of items." },
+      { name: "DataTable", type: "{ columns, rows, rowKey, selectable?, onRowClick? }", description: "Sortable table with row selection and custom cells." },
+      { name: "ColorPicker", type: "{ value, onValueChange, label, swatches? }", description: "Color well, hex field, and preset swatches." },
+      { name: "ShortcutRecorder", type: "{ value, onValueChange, label }", description: "Click, then press keys to record a shortcut. Escape cancels, Backspace clears." },
+      { name: "ComboboxField", type: "{ label, options, value, onValueChange }", description: "Type to filter a long list of options." },
+      { name: "ConfirmDialog", type: "{ open, onOpenChange, title, description, destructive?, onConfirm }", description: "Question that must be answered before an action runs." },
+      { name: "ActionContextMenu", type: "{ actions, children }", description: "Right-click actions from a simple list." },
+      { name: "Sections", type: "{ sections, defaultOpen?, multiple? }", description: "Collapsible sections." },
+      { name: "PathBreadcrumbs", type: "{ segments, onNavigate? }", description: "Clickable path segments." },
+      { name: "toast, Toaster", type: "sonner", description: "Temporary notifications. Mount Toaster once, then call toast.success, toast.error or toast." },
+      { name: "EmptyState, ErrorState", type: "{ title, description?, action? } / { message, onRetry?, details? }", description: "What to show when a panel is empty or something failed, with a next step." },
+      { name: "Popover, Accordion, Table, Tabs, ToggleGroup", type: "shadcn primitives", description: "Re-exported from the shadcn/ui components in src/components/ui." },
+    ],
+    example: <Level2Example />,
   },
 ];
 
