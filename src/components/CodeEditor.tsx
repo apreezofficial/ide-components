@@ -1,5 +1,6 @@
 import { LineNumbers, type LineMarker, type LineNumberMode } from "./LineNumbers";
 import { Minimap } from "./Minimap";
+import { computeFoldRanges } from "./foldRanges";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useCallback,
@@ -64,6 +65,12 @@ export interface CodeEditorProps {
   onGutterClick?: (line: number) => void;
   /** Show a minimap on the right for overview and scrolling. Default false. */
   minimap?: boolean;
+  /**
+   * Fold blocks by indentation. A chevron in the gutter collapses a block.
+   * While any block is folded the editor is read-only and shows the visible
+   * lines only; unfold to edit. Default false.
+   */
+  folding?: boolean;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -96,6 +103,7 @@ export function CodeEditor({
   gutterMarkers,
   onGutterClick,
   minimap = false,
+  folding = false,
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -265,6 +273,92 @@ export function CodeEditor({
     }
   };
 
+  // Fold state. Only blocks that still exist in the text stay folded.
+  const foldRanges = useMemo(
+    () => (folding ? computeFoldRanges(value, tabSize) : new Map<number, number>()),
+    [value, folding, tabSize],
+  );
+  const [foldedStarts, setFoldedStarts] = useState<Set<number>>(() => new Set());
+  const activeFolds = useMemo(
+    () => new Set([...foldedStarts].filter((s) => foldRanges.has(s))),
+    [foldedStarts, foldRanges],
+  );
+  const hiddenLines = useMemo(() => {
+    const hidden = new Set<number>();
+    for (const s of activeFolds) {
+      const end = foldRanges.get(s) ?? s;
+      for (let k = s + 1; k <= end; k++) hidden.add(k);
+    }
+    return hidden;
+  }, [activeFolds, foldRanges]);
+  const toggleFold = (line: number) => {
+    setFoldedStarts((prev) => {
+      const next = new Set(prev);
+      if (next.has(line)) next.delete(line);
+      else next.add(line);
+      return next;
+    });
+  };
+  const foldable = useMemo(() => new Set(foldRanges.keys()), [foldRanges]);
+
+  if (hiddenLines.size > 0) {
+    // A textarea cannot hide lines, so folded text is shown read-only instead.
+    const srcLines = value.split("\n");
+    const tokenRows = language !== "plain" ? tokenLines(tokenize(value, language)) : null;
+    const visible: number[] = [];
+    for (let n = 1; n <= lineCount; n++) if (!hiddenLines.has(n)) visible.push(n);
+    return (
+      <div
+        className="flex min-h-0 flex-1 overflow-auto bg-background font-mono leading-[21px] text-foreground"
+        style={{ fontSize }}
+        data-testid="folded-view"
+      >
+        {lineNumbers && (
+          <LineNumbers
+            lineCount={lineCount}
+            visibleLines={visible}
+            activeLine={caretLine}
+            mode={lineNumberMode}
+            markers={gutterMarkers}
+            onLineClick={onGutterClick}
+            foldable={foldable}
+            folded={activeFolds}
+            onFoldToggle={toggleFold}
+            className="sticky left-0 z-10 min-w-12 border-r bg-background py-0 text-right opacity-80"
+          />
+        )}
+        <div className="min-w-0 flex-1 px-3 py-2.5 whitespace-pre [tab-size:2]">
+          {visible.map((n) => {
+            const row = tokenRows?.[n - 1];
+            const end = activeFolds.has(n) ? foldRanges.get(n) : undefined;
+            return (
+              <div key={n} className="flex h-[21px] items-center">
+                <span>
+                  {row
+                    ? row.map((t, j) => (
+                        <span key={j} className={t.kind === "plain" ? undefined : TOKEN_CLASS[t.kind]}>
+                          {t.text}
+                        </span>
+                      ))
+                    : srcLines[n - 1]}
+                </span>
+                {end !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFold(n)}
+                    className="ml-2 rounded-sm bg-accent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    ⋯ {end - n} lines
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 bg-background font-mono leading-[21px]" style={{ fontSize }}>
       {lineNumbers && (
@@ -275,6 +369,9 @@ export function CodeEditor({
           mode={lineNumberMode}
           markers={gutterMarkers}
           onLineClick={onGutterClick}
+          foldable={foldable}
+          folded={activeFolds}
+          onFoldToggle={toggleFold}
           className="min-w-12 border-r py-0 text-right opacity-80"
         />
       )}

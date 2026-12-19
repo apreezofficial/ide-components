@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Height of one editor line in px. The editor and the gutter must agree on it. */
@@ -47,6 +48,14 @@ export interface LineNumbersProps {
   /** Ref to the gutter element. The editor sets its scrollTop to match the text. */
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
+  /** Lines to show, 1-based and in order. Default every line from 1 to lineCount. */
+  visibleLines?: number[];
+  /** Start lines of blocks that can fold. Each gets a chevron. */
+  foldable?: ReadonlySet<number>;
+  /** Start lines of blocks that are folded now. Their chevron points right. */
+  folded?: ReadonlySet<number>;
+  /** Called with the start line when its chevron is clicked. */
+  onFoldToggle?: (line: number) => void;
 }
 
 /**
@@ -62,8 +71,13 @@ export function LineNumbers({
   onLineClick,
   ref,
   className,
+  visibleLines,
+  foldable,
+  folded,
+  onFoldToggle,
 }: LineNumbersProps) {
-  const lines = React.useMemo(() => Array.from({ length: lineCount }, (_, i) => i + 1), [lineCount]);
+  const allLines = React.useMemo(() => Array.from({ length: lineCount }, (_, i) => i + 1), [lineCount]);
+  const lines = visibleLines ?? allLines;
   const digits = gutterDigits(lineCount);
   return (
     <div
@@ -80,6 +94,8 @@ export function LineNumbers({
         {lines.map((n) => {
           const marker = markers?.[n];
           const active = n === activeLine;
+          const canFold = foldable?.has(n) ?? false;
+          const isFolded = folded?.has(n) ?? false;
           return (
             <div
               key={n}
@@ -97,6 +113,20 @@ export function LineNumbers({
                   data-marker={marker}
                   className={cn("absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full", MARKER_CLASS[marker])}
                 />
+              )}
+              {canFold && (
+                <button
+                  type="button"
+                  data-fold={isFolded ? "closed" : "open"}
+                  aria-label={isFolded ? `Unfold line ${n}` : `Fold line ${n}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFoldToggle?.(n);
+                  }}
+                  className="absolute top-1/2 -left-0.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {isFolded ? <ChevronRight className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                </button>
               )}
               {lineNumberLabel(n, activeLine, mode)}
             </div>

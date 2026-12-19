@@ -1109,6 +1109,42 @@ function MinimapExample() {
   );
 }
 
+const FOLD_SAMPLE = `export function loadUsers(api, options) {
+  const cache = new Map();
+  if (options.cache) {
+    for (const key of options.keys) {
+      cache.set(key, api.read(key));
+    }
+  }
+  return {
+    get(id) {
+      if (cache.has(id)) {
+        return cache.get(id);
+      }
+      return api.fetch(id);
+    },
+    size() {
+      return cache.size;
+    },
+  };
+}
+
+export const version = "1.0.0";`;
+
+function FoldingExample() {
+  const [text, setText] = useState(FOLD_SAMPLE);
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="text-xs text-muted-foreground">
+        Click a chevron in the gutter to fold a block. Folded text is read-only; unfold to edit.
+      </div>
+      <div className="flex h-72 overflow-hidden rounded-md border">
+        <CodeEditor value={text} onChange={setText} language="ts" folding />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1481,6 +1517,19 @@ const SECTIONS: SectionDoc[] = [
       { name: "CodeEditor: minimap", type: "boolean", description: "Default false. Shows the minimap beside the text." },
     ],
     example: <MinimapExample />,
+  },
+  {
+    id: "code-folding",
+    title: "Code folding",
+    summary:
+      "Collapse blocks by indentation. Each block that has lines under it gets a chevron in the gutter. Folded blocks show a count, and the editor is read-only until you unfold them.",
+    props: [
+      { name: "CodeEditor: folding", type: "boolean", description: "Default false. Turns on gutter chevrons." },
+      { name: "LineNumbers: visibleLines", type: "number[]", description: "Lines to show, when some are folded." },
+      { name: "LineNumbers: foldable, folded, onFoldToggle", type: "Set<number>, Set<number>, (line) => void", description: "Start lines that can fold, which are folded, and the click handler." },
+      { name: "computeFoldRanges(text, tabSize)", type: "Map<number, number>", description: "Start line to last line of each block, from indentation." },
+    ],
+    example: <FoldingExample />,
   },
 ];
 
