@@ -23,3 +23,12 @@ export {
 export { CodeEditor, type CodeEditorProps } from "./CodeEditor";
 export { Terminal, type TerminalProps, type TerminalLine } from "./Terminal";
 export { StatusBar, type StatusBarProps, type StatusItem } from "./StatusBar";
+export { Modal, Drawer, type ModalProps, type DrawerProps, type OverlayCommonProps } from "./Overlay";
+export {
+  CommandPalette,
+  fuzzyScore,
+  type CommandPaletteProps,
+  type PaletteItem,
+} from "./CommandPalette";
+export { tokenize, tokenLines, languageFor, type Language, type Token, type TokenKind } from "./highlight";
+export type { CursorPosition } from "./CodeEditor";
