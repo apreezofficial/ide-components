@@ -76,3 +76,4 @@ export * from "./Git";
 export * from "./Agent";
 export * from "./Pro";
 export * from "./LineNumbers";
+export * from "./Minimap";

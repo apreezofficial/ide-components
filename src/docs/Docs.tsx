@@ -1080,6 +1080,35 @@ function LineNumbersExample() {
   );
 }
 
+const MINIMAP_SAMPLE = Array.from({ length: 160 }, (_, i) => {
+  const n = i + 1;
+  if (n % 12 === 0) return "";
+  if (n % 7 === 0) return `// section ${Math.ceil(n / 12)}: ${"notes ".repeat((n % 4) + 1).trim()}`;
+  if (n % 5 === 0) return `  return items.map((x) => x * ${n}).filter(Boolean);`;
+  return `const value${n} = compute(${n}, "label-${n}");`;
+}).join("\n");
+
+function MinimapExample() {
+  const [text, setText] = useState(MINIMAP_SAMPLE);
+  const [caret, setCaret] = useState(1);
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <span>{text.split("\n").length} lines. Drag the slider or click the minimap to scroll. Caret on line {caret}.</span>
+      </div>
+      <div className="flex h-72 overflow-hidden rounded-md border">
+        <CodeEditor
+          value={text}
+          onChange={setText}
+          language="ts"
+          minimap
+          onCursorChange={(p) => setCaret(p.line)}
+        />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1439,6 +1468,19 @@ const SECTIONS: SectionDoc[] = [
       { name: "lineNumberMode helper", type: "lineNumberLabel(line, active, mode)", description: "The label for one line, for your own gutter." },
     ],
     example: <LineNumbersExample />,
+  },
+  {
+    id: "minimap",
+    title: "Minimap",
+    summary:
+      "A narrow overview on the right of the editor. Each line is a thin bar as long as its text, and the slider marks the visible part. Click or drag to scroll. Turn it on with minimap on CodeEditor.",
+    props: [
+      { name: "value", type: "string", description: "The document. Each line becomes one bar." },
+      { name: "scrollFraction, viewFraction", type: "number", description: "Scroll position and visible share, both from 0 to 1. The editor sets these for you." },
+      { name: "onScrollTo", type: "(fraction) => void", description: "Called with a 0 to 1 position on click or drag." },
+      { name: "CodeEditor: minimap", type: "boolean", description: "Default false. Shows the minimap beside the text." },
+    ],
+    example: <MinimapExample />,
   },
 ];
 

@@ -1,6 +1,8 @@
 import { LineNumbers, type LineMarker, type LineNumberMode } from "./LineNumbers";
+import { Minimap } from "./Minimap";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -60,6 +62,8 @@ export interface CodeEditorProps {
   gutterMarkers?: Partial<Record<number, LineMarker>>;
   /** Called with the 1-based line when the gutter is clicked. */
   onGutterClick?: (line: number) => void;
+  /** Show a minimap on the right for overview and scrolling. Default false. */
+  minimap?: boolean;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -91,6 +95,7 @@ export function CodeEditor({
   lineNumberMode = "absolute",
   gutterMarkers,
   onGutterClick,
+  minimap = false,
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -99,8 +104,33 @@ export function CodeEditor({
   const [caretLine, setCaretLine] = useState(1);
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+  // Scroll position as fractions, for the minimap slider.
+  const [viewport, setViewport] = useState({ scrollFraction: 0, viewFraction: 1 });
 
   const lineCount = useMemo(() => value.split("\n").length, [value]);
+
+  const readViewport = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const range = el.scrollHeight - el.clientHeight;
+    setViewport({
+      scrollFraction: range > 0 ? el.scrollTop / range : 0,
+      viewFraction: el.scrollHeight > 0 ? Math.min(1, el.clientHeight / el.scrollHeight) : 1,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    readViewport();
+  }, [value, readViewport]);
+
+  // Re-read when the editor is resized, since that changes the visible share.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(readViewport);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [readViewport]);
 
   useLayoutEffect(() => {
     const el = textareaRef.current;
@@ -151,6 +181,13 @@ export function CodeEditor({
     if (gutterRef.current) gutterRef.current.scrollTop = top;
     setScrollTop(top);
     setScrollLeft(e.currentTarget.scrollLeft);
+    readViewport();
+  };
+
+  const scrollToFraction = (fraction: number) => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.scrollTop = fraction * Math.max(0, el.scrollHeight - el.clientHeight);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -286,6 +323,15 @@ export function CodeEditor({
           onScroll={handleScroll}
         />
       </div>
+      {minimap && (
+        <Minimap
+          value={value}
+          scrollFraction={viewport.scrollFraction}
+          viewFraction={viewport.viewFraction}
+          onScrollTo={scrollToFraction}
+          className="self-stretch"
+        />
+      )}
     </div>
   );
 }
