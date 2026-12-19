@@ -1,6 +1,8 @@
-import { LineNumbers, type LineMarker, type LineNumberMode } from "./LineNumbers";
+import { LineNumbers, EDITOR_LINE_HEIGHT, EDITOR_PADDING_TOP, type LineMarker, type LineNumberMode } from "./LineNumbers";
+import { cn } from "@/lib/utils";
 import { Minimap } from "./Minimap";
 import { computeFoldRanges } from "./foldRanges";
+import { completionsAt, type Completion } from "./autocomplete";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useCallback,
@@ -71,6 +73,10 @@ export interface CodeEditorProps {
    * lines only; unfold to edit. Default false.
    */
   folding?: boolean;
+  /** Suggest words while typing. Words come from the text and from `completions`. Default false. */
+  autocomplete?: boolean;
+  /** Extra words to suggest first, such as language keywords. */
+  completions?: readonly string[];
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -104,12 +110,16 @@ export function CodeEditor({
   onGutterClick,
   minimap = false,
   folding = false,
+  autocomplete = false,
+  completions = [],
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
   // Caret to restore after an edit that changed the text programmatically.
   const pendingCursor = useRef<{ start: number; end: number } | null>(null);
   const [caretLine, setCaretLine] = useState(1);
+  const [caretColumn, setCaretColumn] = useState(1);
+  const [suggest, setSuggest] = useState<(Completion & { index: number }) | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
   // Scroll position as fractions, for the minimap slider.
@@ -172,6 +182,7 @@ export function CodeEditor({
     const line = before.split("\n").length;
     const column = before.length - before.lastIndexOf("\n");
     setCaretLine(line);
+    setCaretColumn(column);
     onCursorChange?.({
       line,
       column,
@@ -198,6 +209,23 @@ export function CodeEditor({
     el.scrollTop = fraction * Math.max(0, el.scrollHeight - el.clientHeight);
   };
 
+  const refreshSuggestions = (text: string, caret: number, force = false) => {
+    if (!autocomplete || readOnly) {
+      setSuggest(null);
+      return;
+    }
+    const found = completionsAt(text, caret, completions, { force });
+    setSuggest(found ? { ...found, index: 0 } : null);
+  };
+
+  const acceptSuggestion = (item: string) => {
+    if (!suggest) return;
+    const next = value.slice(0, suggest.start) + item + value.slice(suggest.end);
+    const pos = suggest.start + item.length;
+    setSuggest(null);
+    applyEdit(next, pos, pos);
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
     const { selectionStart: start, selectionEnd: end } = el;
@@ -206,6 +234,30 @@ export function CodeEditor({
       e.preventDefault();
       onSave?.(value);
       return;
+    }
+    if (autocomplete && !readOnly && (e.ctrlKey || e.metaKey) && e.key === " ") {
+      e.preventDefault();
+      refreshSuggestions(value, start, true);
+      return;
+    }
+    if (suggest && !readOnly) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        const count = suggest.items.length;
+        setSuggest({ ...suggest, index: (suggest.index + step + count) % count });
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        acceptSuggestion(suggest.items[suggest.index]);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSuggest(null);
+        return;
+      }
     }
     if (readOnly) return;
 
@@ -412,13 +464,49 @@ export function CodeEditor({
           onChange={(e) => {
             onChange(e.target.value);
             report();
+            refreshSuggestions(e.target.value, e.target.selectionStart);
           }}
           onKeyDown={handleKeyDown}
           onKeyUp={report}
-          onClick={report}
+          onClick={() => {
+            report();
+            setSuggest(null);
+          }}
           onSelect={report}
           onScroll={handleScroll}
+          onBlur={() => setSuggest(null)}
         />
+        {suggest && (
+          <ul
+            role="listbox"
+            aria-label="Suggestions"
+            data-testid="autocomplete"
+            className="absolute z-20 max-h-52 min-w-40 overflow-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md"
+            style={{
+              top: EDITOR_PADDING_TOP + caretLine * EDITOR_LINE_HEIGHT - scrollTop,
+              left: `calc(${Math.max(0, caretColumn - 1)}ch + 12px - ${scrollLeft}px)`,
+            }}
+          >
+            {suggest.items.map((item, i) => (
+              <li
+                key={item}
+                role="option"
+                aria-selected={i === suggest.index}
+                // Keep focus in the textarea while a suggestion is clicked.
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  acceptSuggestion(item);
+                }}
+                className={cn(
+                  "cursor-pointer rounded-sm px-2 py-0.5 font-mono",
+                  i === suggest.index ? "bg-accent text-accent-foreground" : "hover:bg-accent/60",
+                )}
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       {minimap && (
         <Minimap

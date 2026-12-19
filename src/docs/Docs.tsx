@@ -1145,6 +1145,28 @@ function FoldingExample() {
   );
 }
 
+const COMPLETION_SAMPLE = `const invoiceTotal = items.reduce((sum, item) => sum + item.price, 0);
+const invoiceDate = new Date();
+const invoiceNumber = nextNumber(invoiceDate);
+
+`;
+
+const TS_KEYWORDS = ["const", "let", "function", "return", "import", "export", "interface", "type", "await", "async"];
+
+function AutocompleteExample() {
+  const [text, setText] = useState(COMPLETION_SAMPLE);
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="text-xs text-muted-foreground">
+        Type “inv” at the end and suggestions appear. Arrow keys move, Enter or Tab accepts, Escape closes. Ctrl+Space opens the list.
+      </div>
+      <div className="flex h-72 overflow-hidden rounded-md border">
+        <CodeEditor value={text} onChange={setText} language="ts" autocomplete completions={TS_KEYWORDS} />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1530,6 +1552,18 @@ const SECTIONS: SectionDoc[] = [
       { name: "computeFoldRanges(text, tabSize)", type: "Map<number, number>", description: "Start line to last line of each block, from indentation." },
     ],
     example: <FoldingExample />,
+  },
+  {
+    id: "autocomplete",
+    title: "Autocomplete",
+    summary:
+      "Word suggestions while you type, drawn from the document and from a list of keywords you pass in. Arrow keys move through the list, Enter or Tab accepts, Escape closes, and Ctrl+Space opens it with no word typed yet.",
+    props: [
+      { name: "CodeEditor: autocomplete", type: "boolean", description: "Default false. Turns on the suggestion list." },
+      { name: "CodeEditor: completions", type: "string[]", description: "Keywords to suggest first, before words from the text." },
+      { name: "completionsAt(text, caret, extra, options)", type: "Completion | null", description: "The matching words and the range they replace, for your own editor." },
+    ],
+    example: <AutocompleteExample />,
   },
 ];
 
