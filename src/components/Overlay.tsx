@@ -16,7 +16,7 @@ export interface OverlayCommonProps {
  * stays inside while open, Escape closes, and focus returns to the element
  * that was focused before.
  */
-function useDialog(open: boolean, onClose: () => void) {
+export function useDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;

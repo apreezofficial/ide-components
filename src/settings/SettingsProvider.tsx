@@ -2,21 +2,54 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { Drawer } from "../components/Overlay";
 import { ThemePicker } from "../theme";
 
+export const AI_MODELS = [
+  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
+  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+  { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+] as const;
+
+export type AiModelId = (typeof AI_MODELS)[number]["id"];
+
+export interface AiSettings {
+  model: AiModelId;
+  /** 0 is most predictable, 1 is most varied. */
+  temperature: 0 | 0.5 | 1;
+  /** Instructions sent before every request. Capped at 500 characters. */
+  systemPrompt: string;
+}
+
 export interface EditorSettings {
   fontSize: 12 | 13 | 14;
   tabSize: 2 | 4;
   lineNumbers: boolean;
   activeLine: boolean;
+  ai: AiSettings;
 }
+
+export const DEFAULT_AI: AiSettings = {
+  model: "claude-haiku-5-5",
+  temperature: 0,
+  systemPrompt: "You are a helpful coding assistant inside an IDE.",
+};
 
 export const DEFAULT_SETTINGS: EditorSettings = {
   fontSize: 13,
   tabSize: 2,
   lineNumbers: true,
   activeLine: true,
+  ai: DEFAULT_AI,
 };
 
 const STORAGE_KEY = "ide-components:settings";
+
+function sanitizeAi(raw: unknown): AiSettings {
+  const input = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const model = AI_MODELS.find((m) => m.id === input.model)?.id ?? DEFAULT_AI.model;
+  const temperature = ([0, 0.5, 1] as const).includes(input.temperature as 0) ? (input.temperature as 0) : DEFAULT_AI.temperature;
+  const systemPrompt =
+    typeof input.systemPrompt === "string" ? input.systemPrompt.slice(0, 500) : DEFAULT_AI.systemPrompt;
+  return { model, temperature, systemPrompt };
+}
 
 /** Keeps only known keys with valid values. Anything else falls back to the default. */
 export function sanitizeSettings(raw: unknown): EditorSettings {
@@ -26,6 +59,7 @@ export function sanitizeSettings(raw: unknown): EditorSettings {
     tabSize: ([2, 4] as const).includes(input.tabSize as 2) ? (input.tabSize as 2) : DEFAULT_SETTINGS.tabSize,
     lineNumbers: typeof input.lineNumbers === "boolean" ? input.lineNumbers : DEFAULT_SETTINGS.lineNumbers,
     activeLine: typeof input.activeLine === "boolean" ? input.activeLine : DEFAULT_SETTINGS.activeLine,
+    ai: sanitizeAi(input.ai),
   };
 }
 
