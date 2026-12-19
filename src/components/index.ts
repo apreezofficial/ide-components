@@ -40,3 +40,9 @@ export {
   type SearchMatch,
 } from "./SearchPanel";
 export type { EditorOptions } from "./TabGroups";
+export {
+  LoginDialog,
+  validateLogin,
+  type LoginDialogProps,
+  type LoginValues,
+} from "./LoginDialog";
