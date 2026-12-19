@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState, type DragEvent } from "react";
 import { CodeEditor, type CursorPosition } from "./CodeEditor";
+import { languageFor } from "./highlight";
 import {
   TAB_DRAG_TYPE,
   TabBar,
@@ -341,6 +342,7 @@ export function TabGroups({
                     onChange?.(docId, value);
                   }}
                   onCursorChange={(pos) => onCursorChange?.(group.activeId!, pos)}
+                  language={languageFor(group.activeId)}
                 />
               ) : (
                 <div className="empty">Open a file to start editing</div>

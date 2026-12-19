@@ -1,3 +1,4 @@
+import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useLayoutEffect,
   useMemo,
@@ -27,6 +28,8 @@ export interface CodeEditorProps {
   onSave?: (value: string) => void;
   /** Called whenever the caret or selection moves. */
   onCursorChange?: (position: CursorPosition) => void;
+  /** Syntax colors. Default "plain" (no highlighting). */
+  language?: Language;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -50,6 +53,7 @@ export function CodeEditor({
   placeholder,
   onSave,
   onCursorChange,
+  language = "plain",
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -57,6 +61,7 @@ export function CodeEditor({
   const pendingCursor = useRef<{ start: number; end: number } | null>(null);
   const [caretLine, setCaretLine] = useState(1);
   const [scrollTop, setScrollTop] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
 
   const lineCount = useMemo(() => value.split("\n").length, [value]);
   const lineNumbers = useMemo(
@@ -95,6 +100,7 @@ export function CodeEditor({
     const top = e.currentTarget.scrollTop;
     if (gutterRef.current) gutterRef.current.scrollTop = top;
     setScrollTop(top);
+    setScrollLeft(e.currentTarget.scrollLeft);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -191,9 +197,26 @@ export function CodeEditor({
           // 10px is the textarea's top padding; 21px is the line height.
           style={{ transform: `translateY(${10 + (caretLine - 1) * 21 - scrollTop}px)` }}
         />
+        {language !== "plain" && (
+          <pre
+            className="editor__highlight"
+            aria-hidden
+            style={{ transform: `translate(${-scrollLeft}px, ${-scrollTop}px)` }}
+          >
+            {tokenLines(tokenize(value, language)).map((line, i) => (
+              <div key={i} className="editor__hl-line">
+                {line.map((t, j) => (
+                  <span key={j} className={t.kind === "plain" ? undefined : `tok tok--${t.kind}`}>
+                    {t.text}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </pre>
+        )}
         <textarea
           ref={textareaRef}
-          className="editor__input"
+          className={language !== "plain" ? "editor__input editor__input--highlighted" : "editor__input"}
           value={value}
           readOnly={readOnly}
           placeholder={placeholder}

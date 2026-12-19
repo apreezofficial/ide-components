@@ -885,6 +885,7 @@ body {
 
 .editor__content {
   position: relative;
+  overflow: hidden;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -998,3 +999,40 @@ body {
 .ide .statusbar {
   height: 24px;
 }
+
+/* ---------- Syntax highlighting ---------- */
+.editor__highlight {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--fg);
+  tab-size: 2;
+}
+
+.editor__hl-line {
+  height: 21px;
+}
+
+.editor__input--highlighted {
+  color: transparent;
+  caret-color: var(--accent);
+}
+
+.editor__input--highlighted::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: transparent;
+}
+
+.tok--comment { color: var(--syntax-comment); font-style: italic; }
+.tok--string { color: var(--syntax-string); }
+.tok--number { color: var(--syntax-number); }
+.tok--keyword { color: var(--syntax-keyword); }
+.tok--type { color: var(--syntax-type); }
+.tok--fn { color: var(--syntax-fn); }
+.tok--heading { color: var(--syntax-keyword); font-weight: 700; }
+.tok--bullet { color: var(--syntax-number); }

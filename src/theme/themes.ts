@@ -24,6 +24,12 @@ export interface ThemeTokens {
   "chip-folder": string;
   "chip-file": string;
   "chip-link": string;
+  "syntax-comment": string;
+  "syntax-string": string;
+  "syntax-number": string;
+  "syntax-keyword": string;
+  "syntax-type": string;
+  "syntax-fn": string;
 }
 
 export type ThemeMode = "dark" | "light";
@@ -56,6 +62,12 @@ export const THEMES = {
       "chip-folder": "#f5c26b",
       "chip-file": "#8fb8ff",
       "chip-link": "#c39bff",
+      "syntax-comment": "#6b7390",
+      "syntax-string": "#a6e3a1",
+      "syntax-number": "#fab387",
+      "syntax-keyword": "#c792ea",
+      "syntax-type": "#f5c26b",
+      "syntax-fn": "#82aaff",
     },
   },
   daylight: {
@@ -78,6 +90,12 @@ export const THEMES = {
       "chip-folder": "#d9a13b",
       "chip-file": "#3b6cf6",
       "chip-link": "#9b59d0",
+      "syntax-comment": "#8a92a3",
+      "syntax-string": "#1a7f37",
+      "syntax-number": "#b35900",
+      "syntax-keyword": "#8250df",
+      "syntax-type": "#9a6700",
+      "syntax-fn": "#0550ae",
     },
   },
   dracula: {
@@ -100,6 +118,12 @@ export const THEMES = {
       "chip-folder": "#f1fa8c",
       "chip-file": "#8be9fd",
       "chip-link": "#ff79c6",
+      "syntax-comment": "#6272a4",
+      "syntax-string": "#f1fa8c",
+      "syntax-number": "#bd93f9",
+      "syntax-keyword": "#ff79c6",
+      "syntax-type": "#8be9fd",
+      "syntax-fn": "#50fa7b",
     },
   },
   nord: {
@@ -122,6 +146,12 @@ export const THEMES = {
       "chip-folder": "#ebcb8b",
       "chip-file": "#81a1c1",
       "chip-link": "#b48ead",
+      "syntax-comment": "#616e88",
+      "syntax-string": "#a3be8c",
+      "syntax-number": "#b48ead",
+      "syntax-keyword": "#81a1c1",
+      "syntax-type": "#ebcb8b",
+      "syntax-fn": "#88c0d0",
     },
   },
 } as const satisfies Record<string, Theme>;

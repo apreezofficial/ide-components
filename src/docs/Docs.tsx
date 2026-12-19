@@ -408,7 +408,7 @@ function CodeEditorExample() {
   );
   return (
     <div className="docs__box docs__box--short">
-      <CodeEditor value={value} onChange={setValue} />
+      <CodeEditor value={value} onChange={setValue} language="ts" />
     </div>
   );
 }
