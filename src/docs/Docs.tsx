@@ -6,7 +6,10 @@ import {
   StatusBar,
   TabBar,
   Terminal,
+  TabGroups,
   resolveType,
+  type EditorDocument,
+  type OpenRequest,
   type FileNode,
   type FileTreeVariant,
   type TerminalLine,
@@ -97,6 +100,40 @@ function TabBarExample() {
         }}
       />
       <div className="docs__pad">Active: {active ?? "none"}</div>
+    </div>
+  );
+}
+
+const TAB_DOCS: EditorDocument[] = [
+  {
+    id: "src/main.ts",
+    title: "main.ts",
+    content: "export function greet(name: string) {\n  return `Hello, ${name}`;\n}\n",
+  },
+  {
+    id: "src/utils.ts",
+    title: "utils.ts",
+    content: "export const sum = (a: number, b: number) => a + b;\n",
+  },
+  { id: "README.md", title: "README.md", content: "# Demo\n\nSplit me!\n" },
+];
+
+function TabGroupsExample() {
+  const [request, setRequest] = useState<OpenRequest | null>(null);
+  return (
+    <div className="docs__box docs__box--tall">
+      <SplitPane initialSize={170} minSize={100}>
+        <div className="docs__explorer">
+          <FileTree
+            nodes={TREE}
+            selectedPath={request?.docId ?? null}
+            onSelect={(node) =>
+              setRequest({ docId: node.path, preview: true, nonce: Math.random() })
+            }
+          />
+        </div>
+        <TabGroups documents={TAB_DOCS} initialOpenIds={["src/main.ts"]} open={request} />
+      </SplitPane>
     </div>
   );
 }
@@ -308,14 +345,30 @@ const SECTIONS: SectionDoc[] = [
     id: "tab-bar",
     title: "TabBar",
     summary:
-      "A row of open-file tabs. Pass onClose to show a close button on each tab. A dirty tab shows a dot.",
+      "A row of open-file tabs. Drag tabs to reorder them. Tabs can be closed, previewed (italic, replaced by the next preview) and pinned with a double-click.",
     props: [
       { name: "tabs", type: "EditorTab[]", description: "{ id, title, dirty? } for each open tab." },
       { name: "activeId", type: "string | null", description: "The selected tab's id." },
       { name: "onSelect", type: "(id) => void", description: "Called when a tab is clicked." },
       { name: "onClose", type: "(id) => void", description: "Optional. Shows the close button." },
+      { name: "onPin", type: "(id) => void", description: "Optional. Double-click keeps a preview tab open." },
+      { name: "onMoveTab", type: "(payload, toIndex) => void", description: "Optional. Enables drag-to-reorder and drops from other groups." },
+      { name: "tab.preview", type: "boolean", description: "Shows the tab in italics as a preview." },
     ],
     example: <TabBarExample />,
+  },
+  {
+    id: "tab-groups",
+    title: "TabGroups",
+    summary:
+      "Editor groups. Click a file in the explorer to preview it, double-click a tab to pin it, drag tabs to reorder or move them, and drop a tab on the left or right edge of a group to split the editor.",
+    props: [
+      { name: "documents", type: "EditorDocument[]", description: "{ id, title, content } for each file." },
+      { name: "initialOpenIds", type: "string[]", description: "Files open at first, in the first group." },
+      { name: "open", type: "OpenRequest | null", description: "{ docId, preview?, nonce }. Change nonce to open a file from outside." },
+      { name: "onChange", type: "(docId, content) => void", description: "Called on every edit." },
+    ],
+    example: <TabGroupsExample />,
   },
   {
     id: "file-tree",

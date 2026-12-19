@@ -867,3 +867,7 @@ body {
 .tabgroup__drop--right {
   right: 0;
 }
+
+.docs__box--tall {
+  height: 380px;
+}
