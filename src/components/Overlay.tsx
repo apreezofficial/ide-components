@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -131,7 +131,6 @@ export function Drawer({ open, onClose, title, children, side = "right", width =
         className={`drawer drawer--${side}`}
         style={{ width }}
         tabIndex={-1}
-        onKeyDown={(e: ReactKeyboardEvent) => e.stopPropagation()}
       >
         <header className="overlay__header">
           <h2 id={titleId} className="overlay__title">{title}</h2>
