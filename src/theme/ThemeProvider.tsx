@@ -10,6 +10,28 @@ import { DEFAULT_THEME_ID, THEMES, type ThemeId } from "./themes";
 
 const STORAGE_KEY = "ide-components:theme";
 
+/** shadcn/ui variable -> theme token. Components use bg-background, text-muted-foreground, and so on. */
+const SHADCN_MAP = {
+  background: "bg",
+  foreground: "fg",
+  card: "bg-panel",
+  "card-foreground": "fg",
+  popover: "bg-panel",
+  "popover-foreground": "fg",
+  primary: "accent",
+  "primary-foreground": "accent-fg",
+  secondary: "bg-tab",
+  "secondary-foreground": "fg",
+  muted: "bg-hover",
+  "muted-foreground": "fg-muted",
+  accent: "bg-hover",
+  "accent-foreground": "fg",
+  destructive: "error",
+  border: "border",
+  input: "border",
+  ring: "accent",
+} as const;
+
 interface ThemeContextValue {
   themeId: ThemeId;
   setThemeId: (id: ThemeId) => void;
@@ -52,8 +74,13 @@ export function ThemeProvider({ children, initialTheme }: ThemeProviderProps) {
     const root = document.documentElement;
     root.dataset.theme = theme.id;
     root.style.colorScheme = theme.mode;
+    // Every token is also available as --<name> (for syntax and chip colors).
     for (const [name, value] of Object.entries(theme.tokens)) {
       root.style.setProperty(`--${name}`, value);
+    }
+    // shadcn/ui reads its own variable names; map our tokens onto them.
+    for (const [shadcn, token] of Object.entries(SHADCN_MAP)) {
+      root.style.setProperty(`--${shadcn}`, theme.tokens[token]);
     }
     try {
       localStorage.setItem(STORAGE_KEY, theme.id);
@@ -76,10 +103,10 @@ export function useTheme(): ThemeContextValue {
 export function ThemePicker() {
   const { themeId, setThemeId } = useTheme();
   return (
-    <label className="theme-picker">
-      <span className="theme-picker__label">Theme</span>
+    <label className="mx-1 mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+      <span className="whitespace-nowrap">Theme</span>
       <select
-        className="theme-picker__select"
+        className="max-w-[140px] flex-1 cursor-pointer rounded-md border bg-background px-2 py-1 text-foreground"
         value={themeId}
         onChange={(e) => {
           if (isThemeId(e.target.value)) setThemeId(e.target.value);
