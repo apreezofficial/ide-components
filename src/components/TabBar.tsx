@@ -128,7 +128,11 @@ export function TabBar({
       role="tablist"
       onDragOver={handleDragOver}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropIndex(null);
+        // relatedTarget is null in some browsers during a drag, so check the pointer position.
+        const r = e.currentTarget.getBoundingClientRect();
+        const outside =
+          e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        if (outside) setDropIndex(null);
       }}
       onDrop={handleDrop}
     >
@@ -172,6 +176,7 @@ export function TabBar({
               <button
                 type="button"
                 className="tabbar__close"
+                draggable={false}
                 aria-label={`Close ${tab.title}`}
                 onClick={(e) => {
                   e.stopPropagation();

@@ -301,7 +301,10 @@ export function TabGroups({
                 setEdge(side ? { groupId: group.id, side } : null);
               }}
               onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEdge(null);
+                const r = e.currentTarget.getBoundingClientRect();
+                const outside =
+                  e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                if (outside) setEdge(null);
               }}
               onDrop={(e) => {
                 const payload = readPayload(e);
