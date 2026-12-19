@@ -25,7 +25,11 @@ function useDialog(open: boolean, onClose: () => void) {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const panel = ref.current;
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
+    // An element marked data-autofocus wins; otherwise the first focusable one (the close button).
+    const first =
+      panel?.querySelector<HTMLElement>("[data-autofocus]") ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE) ??
+      panel;
     first?.focus();
 
     const onKey = (e: KeyboardEvent) => {

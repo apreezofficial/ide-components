@@ -95,6 +95,7 @@ export function CommandPalette({
     <Modal open={open} onClose={onClose} title={title} width={520}>
       <input
         className="palette__input"
+        data-autofocus
         value={query}
         placeholder={placeholder}
         onChange={(e) => setQuery(e.target.value)}

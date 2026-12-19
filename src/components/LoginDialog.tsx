@@ -83,6 +83,7 @@ export function LoginDialog({
           <span>Email</span>
           <input
             id={emailId}
+            data-autofocus
             type="email"
             autoComplete="username"
             value={email}
