@@ -3,6 +3,7 @@ import { GripHorizontal, Minus, PanelBottom, PanelLeft, PanelRight, X } from "lu
 import { IconButton } from "@/components/primitives";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { useContainerWidth } from "@/components/useContainerWidth";
 
 /* ----- Workbench: the frame that places every other region ----- */
 
@@ -10,6 +11,8 @@ const SIDEBAR_MIN = 160;
 const SIDEBAR_MAX = 520;
 const PANEL_MIN = 96;
 const KEY_STEP = 16;
+/** Workbench width in px under which the sidebars stop sharing the row with the editor. */
+const COMPACT_BELOW = 720;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -115,6 +118,9 @@ export function Workbench({
   panelHeight = 220,
   className,
 }: WorkbenchProps) {
+  const [rootRef, width] = useContainerWidth<HTMLDivElement>();
+  // In a narrow space the sidebar floats over the editor and the secondary sidebar is dropped.
+  const compact = width > 0 && width < COMPACT_BELOW;
   const [sideW, setSideW] = React.useState(() => clamp(sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX));
   const [panelH, setPanelH] = React.useState(() => Math.max(PANEL_MIN, panelHeight));
   const [secondaryW, setSecondaryW] = React.useState(() => clamp(320, SIDEBAR_MIN, SIDEBAR_MAX));
@@ -135,7 +141,14 @@ export function Workbench({
       {panel && <div className="flex min-h-0" style={{ height: panelH }}>{panel}</div>}
     </div>
   );
-  const withSidebar = sidebar ? (
+  const withSidebar = sidebar && compact ? (
+    <div className="relative flex min-h-0 flex-1">
+      {main}
+      <aside className="absolute inset-y-0 left-0 z-20 flex w-[min(85%,320px)] flex-col border-r bg-card shadow-pop">
+        {sidebar}
+      </aside>
+    </div>
+  ) : sidebar ? (
     <div className="flex min-h-0 flex-1">
       <aside className="flex min-h-0 shrink-0 flex-col border-r bg-card" style={{ width: sideW }}>
         {sidebar}
@@ -152,7 +165,7 @@ export function Workbench({
   ) : (
     main
   );
-  const withSecondary = secondarySidebar ? (
+  const withSecondary = secondarySidebar && !compact ? (
     <div className="flex min-h-0 flex-1">
       {withSidebar}
       <ResizeHandle
@@ -172,7 +185,7 @@ export function Workbench({
   );
 
   return (
-    <div className={cn("flex h-full min-h-0 w-full flex-col bg-background text-foreground", className)}>
+    <div ref={rootRef} className={cn("flex h-full min-h-0 w-full flex-col bg-background text-foreground", className)}>
       {titleBar}
       <div className="flex min-h-0 flex-1">
         {activityBar}
@@ -233,19 +246,22 @@ export function ActivityBar({ items, activeId, onSelect, bottomItems = [], label
   const render = (item: ActivityItem) => {
     const active = item.id === activeId;
     return (
-      <div key={item.id} className="relative">
+      <div key={item.id} className="relative flex justify-center">
         <IconButton
           label={item.label}
           variant="ghost"
           size="icon"
           aria-pressed={active}
           onClick={() => onSelect(item.id)}
-          className={cn("rounded-none", active && "bg-accent text-foreground")}
+          className={cn(
+            "size-10 rounded-xl text-muted-foreground transition-colors hover:text-foreground",
+            active && "bg-primary/15 text-primary hover:text-primary",
+          )}
           icon={item.icon}
         />
-        {active && <span className="absolute inset-y-1 left-0 w-0.5 rounded-r bg-primary" aria-hidden />}
+        {active && <span className="absolute inset-y-2 -left-1.5 w-1 rounded-full bg-primary" aria-hidden />}
         {!!item.badge && (
-          <span className="pointer-events-none absolute top-1 right-1 min-w-3.5 rounded-full bg-primary px-0.5 text-center text-[9px] leading-3.5 text-primary-foreground">
+          <span className="pointer-events-none absolute top-0.5 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] leading-4 font-semibold text-primary-foreground ring-2 ring-card">
             {item.badge}
           </span>
         )}
@@ -253,9 +269,9 @@ export function ActivityBar({ items, activeId, onSelect, bottomItems = [], label
     );
   };
   return (
-    <nav aria-label={label} className="flex w-12 shrink-0 flex-col justify-between border-r bg-card py-1">
-      <div className="flex flex-col">{items.map(render)}</div>
-      <div className="flex flex-col">{bottomItems.map(render)}</div>
+    <nav aria-label={label} className="flex w-14 shrink-0 flex-col justify-between border-r bg-card px-1.5 py-2">
+      <div className="flex flex-col gap-1">{items.map(render)}</div>
+      <div className="flex flex-col gap-1">{bottomItems.map(render)}</div>
     </nav>
   );
 }

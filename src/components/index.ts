@@ -77,3 +77,4 @@ export * from "./Agent";
 export * from "./Pro";
 export * from "./LineNumbers";
 export * from "./Minimap";
+export * from "./useContainerWidth";

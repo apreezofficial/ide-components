@@ -100,13 +100,21 @@ export function useTheme(): ThemeContextValue {
 }
 
 /** A dropdown that switches between the available themes. */
-export function ThemePicker() {
+export function ThemePicker({ className }: { className?: string }) {
   const { themeId, setThemeId } = useTheme();
+  const accent = THEMES[themeId].tokens.accent;
   return (
-    <label className="mx-1 mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-      <span className="whitespace-nowrap">Theme</span>
+    <label
+      className={`relative inline-flex h-9 items-center rounded-lg border bg-card/60 text-sm text-foreground transition-colors focus-within:border-ring hover:bg-accent/60 ${className ?? ""}`}
+    >
+      <span className="sr-only">Theme</span>
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-2.5 size-3 rounded-full ring-2 ring-background"
+        style={{ background: accent }}
+      />
       <select
-        className="max-w-[140px] flex-1 cursor-pointer rounded-md border bg-background px-2 py-1 text-foreground"
+        className="h-full w-full cursor-pointer appearance-none rounded-lg bg-transparent py-0 pr-7 pl-8 outline-none"
         value={themeId}
         onChange={(e) => {
           if (isThemeId(e.target.value)) setThemeId(e.target.value);
@@ -118,6 +126,16 @@ export function ThemePicker() {
           </option>
         ))}
       </select>
+      <svg
+        aria-hidden
+        viewBox="0 0 20 20"
+        className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="m5 8 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </label>
   );
 }

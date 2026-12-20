@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Files, Play, Save, Search as SearchIcon, Settings as SettingsIcon } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  useContainerWidth,
   LineNumbers,
   type LineMarker,
   type LineNumberMode,
@@ -151,7 +153,9 @@ import {
   type AiRequest,
   type AuthProvider,
 } from "../components";
-import { THEMES, ThemePicker, useTheme, type ThemeId } from "../theme";
+import { THEMES, useTheme, type ThemeId } from "../theme";
+import { DocsFrame, Hero, SectionBlock, orderSections } from "./shell";
+import { cn } from "@/lib/utils";
 import { DEEP_TREE, INITIAL_DOCS, TREE } from "./fixtures";
 import { FullIdeExample } from "./FullIde";
 
@@ -181,23 +185,30 @@ interface SectionDoc {
 function ThemeGallery() {
   const { themeId, setThemeId } = useTheme();
   return (
-    <div className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {Object.values(THEMES).map((t) => (
         <button
           key={t.id}
           type="button"
-          className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-lg border bg-card p-2.5 text-left text-foreground hover:-translate-y-px hover:border-primary${t.id === themeId ? " border-primary ring-1 ring-primary" : ""}`}
+          className={cn(
+            "group flex cursor-pointer flex-col items-start gap-2 rounded-2xl border bg-card/60 p-2.5 text-left text-foreground transition-all hover:-translate-y-0.5 hover:border-brand/60 hover:shadow-soft",
+            t.id === themeId && "border-brand ring-2 ring-brand/30",
+          )}
           onClick={() => setThemeId(t.id as ThemeId)}
           aria-pressed={t.id === themeId}
         >
-          <span className="grid h-14 w-full grid-cols-[2fr_1fr] grid-rows-2 overflow-hidden rounded-md border border-foreground/25 [&>span]:block [&>span:first-child]:row-span-2" style={{ background: t.tokens.bg }}>
+          <span
+            className="grid h-16 w-full grid-cols-[2fr_1fr] grid-rows-2 gap-px overflow-hidden rounded-xl border border-foreground/15 [&>span]:block [&>span:first-child]:row-span-2"
+            style={{ background: t.tokens.bg }}
+          >
             <span style={{ background: t.tokens["bg-panel"] }} />
             <span style={{ background: t.tokens.accent }} />
-            <span style={{ background: t.tokens["chip-folder"] }} />
-            <span style={{ background: t.tokens["chip-link"] }} />
+            <span style={{ background: t.tokens["accent-2"] }} />
           </span>
-          <span className="text-[13px] font-semibold">{t.name}</span>
-          <span className="text-[11px] capitalize text-muted-foreground">{t.mode}</span>
+          <span className="flex w-full items-center justify-between px-0.5">
+            <span className="text-[13px] font-semibold">{t.name}</span>
+            <span className="text-[11px] text-muted-foreground capitalize">{t.mode}</span>
+          </span>
         </button>
       ))}
     </div>
@@ -263,9 +274,11 @@ const TAB_DOCS: EditorDocument[] = INITIAL_DOCS;
 
 function TabGroupsExample() {
   const [request, setRequest] = useState<OpenRequest | null>(null);
+  const [boxRef, boxWidth] = useContainerWidth<HTMLDivElement>();
+  const narrow = boxWidth > 0 && boxWidth < 560;
   return (
-    <div className="flex h-[280px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm h-[380px]">
-      <SplitPane initialSize={170} minSize={100}>
+    <div ref={boxRef} className="flex h-[420px] flex-col overflow-hidden rounded-2xl border bg-background shadow-soft">
+      <SplitPane key={narrow ? "stacked" : "side"} direction={narrow ? "vertical" : "horizontal"} initialSize={narrow ? 120 : 190} minSize={90}>
         <div className="flex-1 overflow-auto bg-card py-1">
           <FileTree
             nodes={TREE}
@@ -279,7 +292,7 @@ function TabGroupsExample() {
           documents={TAB_DOCS}
           initialOpenIds={["src/main.ts"]}
           open={request}
-          editor={{ minimap: true, folding: true, autocomplete: true, completions: TS_KEYWORDS, lineNumberMode: "relative" }}
+          editor={{ minimap: !narrow, folding: true, autocomplete: true, completions: TS_KEYWORDS, lineNumberMode: "relative" }}
         />
       </SplitPane>
     </div>
@@ -790,10 +803,16 @@ function Level3Example() {
   const [ws, setWs] = useState("demo");
   const [showFloat, setShowFloat] = useState(true);
   const workspaces = [{ id: "demo", name: "ide-components", path: "~/Desktop/ap/ide-components" }, { id: "other", name: "api-server", path: "~/code/api-server" }];
-  const frame = "h-[460px] overflow-hidden rounded-lg border";
+  const [frameRef, frameWidth] = useContainerWidth<HTMLDivElement>();
+  const narrow = frameWidth > 0 && frameWidth < 720;
+  // Start with the sidebar closed when it would float over the editor.
+  useEffect(() => {
+    if (narrow) setActive(null);
+  }, [narrow]);
+  const frame = "h-[480px] overflow-hidden rounded-2xl border shadow-soft";
   return (
     <div className="grid gap-6">
-      <div className={frame}>
+      <div ref={frameRef} className={frame}>
         <Workbench
           secondarySidebar={
             <Sidebar title="Outline">
@@ -818,11 +837,11 @@ function Level3Example() {
               activeId={active}
               onSelect={(id) => setActive(active === id ? null : id)}
               items={[
-                { id: "explorer", label: "Explorer", icon: <span className="text-xs">E</span> },
-                { id: "search", label: "Search", icon: <span className="text-xs">S</span>, badge: 2 },
-                { id: "run", label: "Run", icon: <span className="text-xs">R</span> },
+                { id: "explorer", label: "Explorer", icon: <Files className="size-[18px]" /> },
+                { id: "search", label: "Search", icon: <SearchIcon className="size-[18px]" />, badge: 2 },
+                { id: "run", label: "Run", icon: <Play className="size-[18px]" /> },
               ]}
-              bottomItems={[{ id: "settings", label: "Settings", icon: <span className="text-xs">⚙</span> }]}
+              bottomItems={[{ id: "settings", label: "Settings", icon: <SettingsIcon className="size-[18px]" /> }]}
             />
           }
           sidebar={
@@ -837,11 +856,19 @@ function Level3Example() {
               <div className="p-3 font-mono text-xs text-muted-foreground">$ npm run build</div>
             </DockPanel>
           }
-          statusBar={<div className="flex h-6 items-center gap-3 border-t px-3 text-xs text-muted-foreground"><span>main</span><span>Ln 7, Col 1</span><span>TypeScript</span></div>}
+          statusBar={
+            <StatusBar
+              items={[
+                { id: "branch", label: "main" },
+                { id: "pos", label: "Ln 7, Col 1", align: "right" },
+                { id: "lang", label: "TypeScript", align: "right" },
+              ]}
+            />
+          }
         >
           <div className="relative h-full">
             <div className="flex items-center justify-between border-b">
-              <Toolbar actions={[{ id: "run", label: "Run", icon: <span className="text-xs">▶</span>, onClick: () => {} }, "separator", { id: "save", label: "Save", icon: <span className="text-xs">💾</span>, onClick: () => {} }]} />
+              <Toolbar actions={[{ id: "run", label: "Run", icon: <Play className="size-4" />, onClick: () => {} }, "separator", { id: "save", label: "Save", icon: <Save className="size-4" />, onClick: () => {} }]} />
               <TabOverflow hidden={[{ id: "a", title: "utils.ts" }, { id: "b", title: "README.md", dirty: true }]} activeId="a" onSelect={() => {}} />
             </div>
             <WelcomeScreen
@@ -984,7 +1011,7 @@ function Level5Example() {
         <TabsTrigger value="ai">AI and agents</TabsTrigger>
         <TabsTrigger value="pro">Professional</TabsTrigger>
       </TabsList>
-      <TabsContent value="git" className="grid gap-5 pt-3">
+      <TabsContent value="git" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
         <SourceControlPanel
           branch="main"
           changes={changes}
@@ -1001,7 +1028,7 @@ function Level5Example() {
         <CommitInput stagedCount={0} onCommit={() => {}} />
         <GitChangesList changes={changes} />
       </TabsContent>
-      <TabsContent value="ai" className="grid gap-5 pt-3">
+      <TabsContent value="ai" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
         <div className="grid gap-3">
           <ChatMessage role="user">Rename the button label.</ChatMessage>
           <ChatMessage role="assistant" meta="just now">
@@ -1024,7 +1051,7 @@ function Level5Example() {
         <CheckpointManager checkpoints={[{ id: "k1", label: "Before rename", time: "09:01" }]} onRestore={() => {}} />
         <MCPServerManager servers={mcp} onToggle={(id, enabled) => setMcp((s) => s.map((x) => (x.id === id ? { ...x, enabled } : x)))} />
       </TabsContent>
-      <TabsContent value="pro" className="grid gap-5 pt-3">
+      <TabsContent value="pro" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
         <SettingsEditor settings={settings} onChange={(id, value) => setSettings((s) => s.map((x) => (x.id === id ? { ...x, value } : x)))} />
         <ThemeEditor tokens={theme} onChange={setTheme} />
         <KeybindingEditor bindings={bindings} onChange={(id, shortcut) => setBindings((b) => b.map((x) => (x.id === id ? { ...x, shortcut } : x)))} />
@@ -1704,66 +1731,31 @@ const SECTIONS: SectionDoc[] = [
 ];
 
 export function Docs() {
+  const sections = orderSections(SECTIONS);
   return (
-    <div className="grid min-h-screen grid-cols-[232px_1fr] max-[760px]:grid-cols-1">
-      <nav className="sticky top-0 flex h-screen flex-col gap-0.5 overflow-y-auto border-r bg-card px-3 py-4.5 text-sm [&_a]:block [&_a]:rounded-md [&_a]:px-2.5 [&_a]:py-1.5 [&_a]:text-muted-foreground [&_a]:no-underline [&_a:hover]:bg-accent [&_a:hover]:text-foreground" aria-label="Components">
-        <div className="px-2.5 pt-1 pb-4 text-[15px] font-bold tracking-tight">ide-components</div>
-        <ThemePicker />
-        <a href="#intro">Introduction</a>
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={`#${s.id}`}>
-            {s.title}
-          </a>
-        ))}
-      </nav>
-
-      <main className="max-w-[880px] px-12 pt-10 pb-24 leading-relaxed [&_h1]:mb-2 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:tracking-tight [&_h2]:mb-2 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-7 [&_h3]:mb-2.5 [&_h3]:text-xs [&_h3]:font-semibold [&_h3]:uppercase [&_h3]:tracking-widest [&_h3]:text-muted-foreground [&_p]:mt-2 [&_p]:text-foreground [&_code]:rounded [&_code]:bg-accent [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px]">
-        <section id="intro">
-          <h1>ide-components</h1>
-          <p>
-            All the components you need to build your own IDE, in one place.
-            Each section below shows a component, its props, and a live example.
-          </p>
-          <h3>Themes</h3>
-          <p>
-            Every component reads its colors from theme variables. Pick a theme
-            here or in the sidebar, and your choice is remembered.
+    <DocsFrame sections={sections.map((x) => ({ id: x.id, title: x.title }))}>
+      <main className="mx-auto w-full max-w-4xl min-w-0 px-4 pt-8 pb-28 sm:px-6 lg:px-10 lg:pt-10 [&_code]:rounded [&_code]:bg-accent [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12.5px] [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:tracking-wider [&_h3]:text-muted-foreground [&_h3]:uppercase">
+        <section id="intro" className="scroll-mt-20">
+          <Hero />
+          <h3 className="mt-10 mb-3">Themes</h3>
+          <p className="mb-4 max-w-2xl text-[15px] text-muted-foreground">
+            Every component reads its colors from theme variables. Pick a theme here or in the header, and your choice is remembered.
           </p>
           <ThemeGallery />
-          <h3>Install and run</h3>
-          <pre className="overflow-x-auto rounded-lg border bg-card px-4 py-3.5 font-mono text-sm">{`npm install
+          <h3 className="mt-10 mb-3">Install and run</h3>
+          <pre className="overflow-x-auto rounded-2xl border bg-card/60 px-5 py-4 font-mono text-[13px] leading-relaxed">{`npm install
 npm run dev     # docs at http://localhost:5173
 npm run build   # typecheck and production build`}</pre>
         </section>
 
-        {SECTIONS.map((s) => (
-          <section key={s.id} id={s.id} className="mt-16 border-t pt-2">
-            <h2>{s.title}</h2>
-            <p>{s.summary}</p>
-            <h3>Props</h3>
-            <table className="w-full border-collapse overflow-hidden rounded-lg border text-sm [&_th]:bg-card [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted-foreground [&_td]:border-t [&_td]:px-3 [&_td]:py-2 [&_td]:align-top">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.props.map((p) => (
-                  <tr key={p.name}>
-                    <td><code>{p.name}</code></td>
-                    <td><code>{p.type}</code></td>
-                    <td>{p.description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <h3>Example</h3>
-            {s.example}
-          </section>
-        ))}
+        <div className="mt-16 space-y-16">
+          {sections.map((x) => (
+            <SectionBlock key={x.id} id={x.id} title={x.title} summary={x.summary} props={x.props}>
+              {x.example}
+            </SectionBlock>
+          ))}
+        </div>
       </main>
-    </div>
+    </DocsFrame>
   );
 }

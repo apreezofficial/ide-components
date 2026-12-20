@@ -1,5 +1,6 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import {
+  useContainerWidth,
   AiPanel,
   CommandPalette,
   FileTree,
@@ -75,6 +76,9 @@ export function FullIdeExample() {
   const { settings } = useSettings();
   const [docs, setDocs] = useState<EditorDocument[]>(INITIAL_DOCS);
   const [view, setView] = useState<View>("explorer");
+  const [rootRef, rootWidth] = useContainerWidth<HTMLDivElement>();
+  // In a narrow space the sidebar and assistant float over the editor instead of sharing the row.
+  const compact = rootWidth > 0 && rootWidth < 720;
   const [panelOpen, setPanelOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);
@@ -96,6 +100,12 @@ export function FullIdeExample() {
   };
 
   const showSearch = () => setView("search");
+  useEffect(() => {
+    if (compact) {
+      setView(null);
+      setAiOpen(false);
+    }
+  }, [compact]);
 
   const askAi = (prompt: string) => {
     setAiOpen(true);
@@ -343,7 +353,23 @@ export function FullIdeExample() {
     </aside>
   );
 
-  const workArea = (
+  const aiPanel = aiOpen && (
+    <AiPanel
+      onAsk={demoAsk}
+      onClose={() => setAiOpen(false)}
+      request={aiRequest}
+      contextLabel={activeDoc}
+      modelLabel={AI_MODELS.find((m) => m.id === settings.ai.model)?.label}
+    />
+  );
+
+  const workArea = compact ? (
+    <div className="relative flex min-h-0 min-w-0 flex-1">
+      {main}
+      {view && <div className="absolute inset-y-0 left-0 z-20 flex w-[min(85%,320px)] flex-col border-r bg-card shadow-pop">{sidebar}</div>}
+      {aiPanel && <div className="absolute inset-y-0 right-0 z-20 flex w-[min(92%,360px)] shadow-pop [&>*]:w-full">{aiPanel}</div>}
+    </div>
+  ) : (
     <div className="flex min-h-0 min-w-0 flex-1">
       {view ? (
         <SplitPane initialSize={210} minSize={140}>
@@ -353,15 +379,7 @@ export function FullIdeExample() {
       ) : (
         main
       )}
-      {aiOpen && (
-        <AiPanel
-          onAsk={demoAsk}
-          onClose={() => setAiOpen(false)}
-          request={aiRequest}
-          contextLabel={activeDoc}
-          modelLabel={AI_MODELS.find((m) => m.id === settings.ai.model)?.label}
-        />
-      )}
+      {aiPanel}
     </div>
   );
 
@@ -375,13 +393,13 @@ export function FullIdeExample() {
   };
 
   return (
-    <div className="flex h-[560px] flex-col overflow-hidden rounded-lg border bg-background shadow-sm" tabIndex={0} onKeyDown={hotkeys}>
+    <div ref={rootRef} className="flex h-[560px] flex-col overflow-hidden rounded-2xl border bg-background shadow-soft" tabIndex={0} onKeyDown={hotkeys}>
       <MenuBar menus={menus} />
       <div className="flex min-h-0 flex-1">
-        <nav className="flex w-12 shrink-0 flex-col items-center gap-1 border-r bg-card py-2" aria-label="Views">
+        <nav className="flex w-14 shrink-0 flex-col items-center gap-1 border-r bg-card py-2" aria-label="Views">
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-pressed={view === "explorer"}
             aria-label="Explorer"
             title="Explorer (Ctrl+Shift+E)"
@@ -391,7 +409,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-pressed={view === "search"}
             aria-label="Search"
             title="Search (Ctrl+Shift+F)"
@@ -401,7 +419,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-pressed={panelOpen}
             aria-label="Terminal"
             title="Terminal (Ctrl+`)"
@@ -411,7 +429,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-pressed={aiOpen}
             aria-label="Assistant"
             title="Assistant"
@@ -424,7 +442,7 @@ export function FullIdeExample() {
 
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-label={account ? `Signed in as ${account}. Sign out` : "Sign in"}
             title={account ? `Signed in as ${account}` : "Sign in"}
             onClick={() => (account ? signOut() : setLoginOpen(true))}
@@ -433,7 +451,7 @@ export function FullIdeExample() {
           </button>
           <button
             type="button"
-            className="grid size-9 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+            className="grid size-10 cursor-pointer place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
             aria-label="Settings"
             title="Settings (Ctrl+,)"
             onClick={() => openSettings(settingsView)}
