@@ -70,6 +70,7 @@ export class TypeScriptSession {
   private readonly service: TS.LanguageService;
   private readonly files = new Map<string, { text: string; version: number }>();
   private readonly libs: Map<string, string>;
+  private readonly packages = new Map<string, Promise<boolean>>();
 
   private constructor(ts: TSModule, libs: Map<string, string>) {
     this.ts = ts;
@@ -173,6 +174,32 @@ export class TypeScriptSession {
     };
   }
 
+  /**
+   * Loads the types of packages that are imported but not yet loaded. Resolves
+   * true when something new arrived, so the caller can re-check. A package that
+   * fails to load is not retried in this session.
+   */
+  loadPackages(names: string[]): Promise<boolean> {
+    const fresh = names.filter((name) => !this.packages.has(name));
+    const loads = fresh.map((name) => {
+      const load = fetchPackageTypes(name)
+        .then((files) => {
+          if (!files) return false;
+          for (const [path, text] of files) this.libs.set(path, text);
+          // TypeScript caches failed lookups per file, so bump every file to resolve again.
+          for (const entry of this.files.values()) entry.version += 1;
+          return true;
+        })
+        .catch((err: unknown) => {
+          console.warn(`Could not load types for ${name}:`, err);
+          return false;
+        });
+      this.packages.set(name, load);
+      return load;
+    });
+    return Promise.all(loads).then((results) => results.some(Boolean));
+  }
+
   /** Syntax and type errors in the file. Errors and warnings only. */
   diagnostics(fileName: string, text: string): Diagnostic[] {
     this.setFile(fileName, text);
@@ -215,6 +242,71 @@ export class TypeScriptSession {
       documentation: this.ts.displayPartsToString(item.documentation),
     };
   }
+}
+
+/** Limits for one package's type files, so a large package can't stall the page. */
+const PACKAGE_MAX_FILES = 300;
+const PACKAGE_MAX_BYTES = 4 * 1024 * 1024;
+const TYPE_FILE = /\.d\.(ts|mts|cts)$/;
+
+/** Package names that a source text imports, without relative paths or node: built-ins. */
+export function bareImports(text: string): string[] {
+  const names = new Set<string>();
+  const pattern = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\(\s*|^\s*import\s*)["']([^"']+)["']/gm;
+  for (const match of text.matchAll(pattern)) {
+    const spec = match[1];
+    if (spec.startsWith(".") || spec.startsWith("/") || spec.startsWith("node:")) continue;
+    const parts = spec.split("/");
+    names.add(spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0]);
+  }
+  return [...names];
+}
+
+/** Where a package's types live in the in-browser file system. */
+function typesRoot(name: string): string {
+  if (!name.startsWith("@")) return `/node_modules/${name}`;
+  return `/node_modules/@types/${name.slice(1).replace("/", "__")}`;
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return (await res.json()) as T;
+}
+
+/**
+ * Fetches a package's type files from jsDelivr. Returns virtual paths and text.
+ * Falls back to @types/<name> when the package ships no .d.ts files.
+ */
+async function fetchPackageTypes(name: string): Promise<Map<string, string> | null> {
+  const attempt = async (pkg: string, rootPath: string) => {
+    const latest = await fetchJson<{ version: string }>(
+      `https://data.jsdelivr.com/v1/packages/npm/${pkg}/resolved?specifier=latest`,
+    );
+    const listing = await fetchJson<{ files: { name: string; size: number }[] }>(
+      `https://data.jsdelivr.com/v1/packages/npm/${pkg}@${latest.version}?structure=flat`,
+    );
+    const wanted = listing.files.filter((f) => f.name === "/package.json" || TYPE_FILE.test(f.name));
+    if (!wanted.some((f) => TYPE_FILE.test(f.name))) return null;
+    const total = wanted.reduce((sum, f) => sum + f.size, 0);
+    if (wanted.length > PACKAGE_MAX_FILES || total > PACKAGE_MAX_BYTES) {
+      throw new Error(`${pkg} has too many type files (${wanted.length}, ${total} bytes)`);
+    }
+    const out = new Map<string, string>();
+    await Promise.all(
+      wanted.map(async (f) => {
+        const res = await fetch(`https://cdn.jsdelivr.net/npm/${pkg}@${latest.version}${f.name}`);
+        if (!res.ok) throw new Error(`${res.status} ${f.name}`);
+        out.set(rootPath + f.name, await res.text());
+      }),
+    );
+    return out;
+  };
+
+  const own = await attempt(name, typesRoot(name));
+  if (own) return own;
+  if (name.startsWith("@")) return null;
+  return attempt(`@types/${name}`, typesRoot(`@types/${name}`));
 }
 
 const SOURCE_FILE = /\.(d\.ts|ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;

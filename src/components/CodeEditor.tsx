@@ -6,6 +6,7 @@ import { completionsAt, type Completion } from "./autocomplete";
 import {
   TypeScriptSession,
   bufferFileName,
+  bareImports,
   toScriptPath,
   type Diagnostic,
   type HoverInfo,
@@ -201,6 +202,8 @@ export function CodeEditor({
   const [hover, setHover] = useState<{ x: number; y: number; info: HoverInfo } | null>(null);
   const hoverOffset = useRef(-1);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  // Bumped when package types arrive, so the checks run again with them.
+  const [packageTick, setPackageTick] = useState(0);
   const isScript = language === "ts" || language === "js";
   const scriptPath = useMemo(
     () => (fileName ? toScriptPath(fileName) : bufferFileName(language === "js" ? "js" : "ts")),
@@ -279,6 +282,17 @@ export function CodeEditor({
     if (useIntelliSense && session && projectFiles) session.syncFiles(projectFiles);
   }, [useIntelliSense, session, projectFiles]);
 
+  // Fetch the types of any package the files import.
+  useEffect(() => {
+    if (!useIntelliSense || !session) return;
+    const names = new Set<string>(bareImports(value));
+    for (const text of Object.values(projectFiles ?? {})) for (const name of bareImports(text)) names.add(name);
+    if (names.size === 0) return;
+    session.loadPackages([...names]).then((changed) => {
+      if (changed) setPackageTick((t) => t + 1);
+    });
+  }, [useIntelliSense, session, value, projectFiles]);
+
   // Errors and warnings, rechecked a moment after the text stops changing.
   useEffect(() => {
     if (!useIntelliSense || !session) {
@@ -289,7 +303,7 @@ export function CodeEditor({
       setDiagnostics(session.diagnostics(scriptPath, value));
     }, 250);
     return () => clearTimeout(timer);
-  }, [value, useIntelliSense, session, scriptPath]);
+  }, [value, useIntelliSense, session, scriptPath, packageTick]);
 
   // Gutter dots for errors, added to any markers the caller passes.
   const effectiveMarkers = useMemo(() => {

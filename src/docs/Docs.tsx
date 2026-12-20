@@ -1212,10 +1212,12 @@ export const PI = 3.14;
     id: "src/main.ts",
     title: "main.ts",
     content: `import { add, PI } from "./math";
+import clsx from "clsx";
 
 const total = add(1, 2);
 const label: string = add(total, PI);
-console.log(total, label);
+const klass: string = clsx("row", { active: total > 2 });
+console.log(total, label, klass);
 `,
   },
 ];
@@ -1657,7 +1659,7 @@ const SECTIONS: SectionDoc[] = [
       { name: "CodeEditor: fileName", type: "string", description: "Path of this file, such as \"src/main.ts\". Relative imports resolve from it." },
       { name: "CodeEditor: projectFiles", type: "Record<string, string>", description: "Every file keyed by path. TabGroups passes its open contents for you." },
       { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group." },
-      { name: "Limit", type: "no node_modules", description: "Imports from packages do not resolve yet. Only files in the project are checked." },
+      { name: "Packages", type: "jsDelivr", description: "Imported packages load their .d.ts files from jsDelivr, using the latest version. Package names are sent to jsDelivr; nothing else is. Packages with no types, and offline use, stay unresolved." },
     ],
     example: <MultiFileExample />,
   },
