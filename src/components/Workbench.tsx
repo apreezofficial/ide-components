@@ -6,6 +6,73 @@ import { cn } from "@/lib/utils";
 
 /* ----- Workbench: the frame that places every other region ----- */
 
+const SIDEBAR_MIN = 160;
+const SIDEBAR_MAX = 520;
+const PANEL_MIN = 96;
+const KEY_STEP = 16;
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+interface ResizeHandleProps {
+  orientation: "vertical" | "horizontal";
+  label: string;
+  onDrag: (delta: number) => void;
+  onKeyStep: (delta: number) => void;
+  onReset: () => void;
+}
+
+/**
+ * A thin divider you drag to resize a region. It moves with the mouse and with
+ * arrow keys, and double-click restores the starting size.
+ */
+function ResizeHandle({ orientation, label, onDrag, onKeyStep, onReset }: ResizeHandleProps) {
+  const start = React.useRef<number | null>(null);
+  const vertical = orientation === "vertical";
+  return (
+    <div
+      role="separator"
+      aria-orientation={orientation}
+      aria-label={label}
+      tabIndex={0}
+      data-testid="resize-handle"
+      className={cn(
+        "shrink-0 touch-none select-none bg-transparent outline-none transition-colors hover:bg-primary/40 focus-visible:bg-primary/60",
+        vertical ? "w-1 cursor-col-resize" : "h-1 cursor-row-resize",
+      )}
+      onPointerDown={(e) => {
+        start.current = vertical ? e.clientX : e.clientY;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (start.current === null) return;
+        const pos = vertical ? e.clientX : e.clientY;
+        const delta = pos - start.current;
+        start.current = pos;
+        onDrag(delta);
+      }}
+      onPointerUp={(e) => {
+        start.current = null;
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+      }}
+      onDoubleClick={onReset}
+      onKeyDown={(e) => {
+        const grow = vertical ? "ArrowRight" : "ArrowUp";
+        const shrink = vertical ? "ArrowLeft" : "ArrowDown";
+        if (e.key === grow) {
+          e.preventDefault();
+          onKeyStep(KEY_STEP);
+        } else if (e.key === shrink) {
+          e.preventDefault();
+          onKeyStep(-KEY_STEP);
+        }
+      }}
+    />
+  );
+}
+
 export interface WorkbenchProps {
   /** Title bar, usually a TitleBar. */
   titleBar?: React.ReactNode;
@@ -21,9 +88,9 @@ export interface WorkbenchProps {
   statusBar?: React.ReactNode;
   /** The main editor area. */
   children: React.ReactNode;
-  /** Initial width of the primary sidebar in px. Default 240. */
+  /** Initial width of the primary sidebar in px, 160 to 520. Drag the divider to resize. Default 240. */
   sidebarWidth?: number;
-  /** Initial height of the bottom panel in px. Default 220. */
+  /** Initial height of the bottom panel in px. Drag the divider to resize. Default 220. */
   panelHeight?: number;
   className?: string;
 }
@@ -45,17 +112,37 @@ export function Workbench({
   panelHeight = 220,
   className,
 }: WorkbenchProps) {
+  const [sideW, setSideW] = React.useState(() => clamp(sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX));
+  const [panelH, setPanelH] = React.useState(() => Math.max(PANEL_MIN, panelHeight));
+  const panelMax = () => Math.max(PANEL_MIN, Math.round(window.innerHeight * 0.8));
+
   const main = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
-      {panel && <div className="flex min-h-0" style={{ height: panelHeight }}>{panel}</div>}
+      {panel && (
+        <ResizeHandle
+          orientation="horizontal"
+          label="Resize panel"
+          onDrag={(d) => setPanelH((h) => clamp(h - d, PANEL_MIN, panelMax()))}
+          onKeyStep={(d) => setPanelH((h) => clamp(h + d, PANEL_MIN, panelMax()))}
+          onReset={() => setPanelH(Math.max(PANEL_MIN, panelHeight))}
+        />
+      )}
+      {panel && <div className="flex min-h-0" style={{ height: panelH }}>{panel}</div>}
     </div>
   );
   const withSidebar = sidebar ? (
     <div className="flex min-h-0 flex-1">
-      <aside className="flex min-h-0 shrink-0 flex-col border-r bg-card" style={{ width: sidebarWidth }}>
+      <aside className="flex min-h-0 shrink-0 flex-col border-r bg-card" style={{ width: sideW }}>
         {sidebar}
       </aside>
+      <ResizeHandle
+        orientation="vertical"
+        label="Resize sidebar"
+        onDrag={(d) => setSideW((w) => clamp(w + d, SIDEBAR_MIN, SIDEBAR_MAX))}
+        onKeyStep={(d) => setSideW((w) => clamp(w + d, SIDEBAR_MIN, SIDEBAR_MAX))}
+        onReset={() => setSideW(clamp(sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX))}
+      />
       {main}
     </div>
   ) : (
