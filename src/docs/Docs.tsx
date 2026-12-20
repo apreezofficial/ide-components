@@ -1231,7 +1231,7 @@ function MultiFileExample() {
       <div className="flex h-80 overflow-hidden rounded-md border">
         <TabGroups
           documents={MULTI_DOCS}
-          initialOpenIds={["src/main.ts"]}
+          initialOpenIds={["src/main.ts", "src/math.ts"]}
           editor={{ intellisense: true, autocomplete: true, completions: TS_KEYWORDS }}
         />
       </div>
@@ -1654,11 +1654,11 @@ const SECTIONS: SectionDoc[] = [
     id: "multi-file",
     title: "Multi-file IntelliSense",
     summary:
-      "IntelliSense sees every file in the editor group. Imports between files resolve, so types, hovers and errors cross file boundaries. Open a file to edit it and the other files update the checks as you type.",
+      "Each editor group is its own TypeScript project. It sees the files open in that group, so imports between them resolve and types, hovers and errors cross file boundaries. A file open only in another group is not visible here.",
     props: [
       { name: "CodeEditor: fileName", type: "string", description: "Path of this file, such as \"src/main.ts\". Relative imports resolve from it." },
       { name: "CodeEditor: projectFiles", type: "Record<string, string>", description: "Every file keyed by path. TabGroups passes its open contents for you." },
-      { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group." },
+      { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group. Each group has its own session and project." },
       { name: "Packages", type: "jsDelivr", description: "Imported packages load their .d.ts files from jsDelivr, using the latest version. Package names are sent to jsDelivr; nothing else is. Packages with no types, and offline use, stay unresolved." },
     ],
     example: <MultiFileExample />,

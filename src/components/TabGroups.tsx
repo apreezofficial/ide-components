@@ -383,7 +383,7 @@ export function TabGroups({
                   completions={editor.completions}
                   intellisense={editor.intellisense}
                   fileName={group.activeId}
-                  projectFiles={contents}
+                  projectFiles={Object.fromEntries(group.tabIds.map((id) => [id, contents[id] ?? ""]))}
                   revealLine={
                     reveal && reveal.docId === group.activeId
                       ? { line: reveal.line, nonce: reveal.nonce }

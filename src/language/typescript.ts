@@ -27,7 +27,10 @@ const libFiles = import.meta.glob(
 const LIB_DIR = "/lib/";
 const DEFAULT_LIB = "lib.es2020.d.ts";
 
-let sessionPromise: Promise<TypeScriptSession> | null = null;
+/** The compiler and standard library, loaded once and shared read-only by every session. */
+let basePromise: Promise<{ ts: TSModule; libs: Map<string, string> }> | null = null;
+/** Package type files, fetched once per page and shared by every session. */
+const packageCache = new Map<string, Promise<Map<string, string> | null>>();
 
 export interface IntelliSenseCompletion {
   /** Names that match the text typed so far, best first. */
@@ -103,9 +106,13 @@ export class TypeScriptSession {
     this.service = ts.createLanguageService(host, ts.createDocumentRegistry());
   }
 
-  /** Loads TypeScript and its library files once, then returns the shared session. */
-  static create(): Promise<TypeScriptSession> {
-    sessionPromise ??= (async () => {
+  /**
+   * Creates a session with its own project: its own files, packages and
+   * checks. The compiler and library files load once and are shared, so a
+   * new session is cheap to start after the first.
+   */
+  static async create(): Promise<TypeScriptSession> {
+    basePromise ??= (async () => {
       const [tsModule, ...libTexts] = await Promise.all([
         import("typescript"),
         ...Object.values(libFiles).map((load) => load()),
@@ -116,9 +123,10 @@ export class TypeScriptSession {
         const name = path.slice(path.lastIndexOf("/") + 1);
         libs.set(LIB_DIR + name, libTexts[i]);
       });
-      return new TypeScriptSession(ts, libs);
+      return { ts, libs };
     })();
-    return sessionPromise;
+    const base = await basePromise;
+    return new TypeScriptSession(base.ts, new Map(base.libs));
   }
 
   /** Sets the text of one file. `fileName` is a path such as "/buffer.ts". */
@@ -182,18 +190,22 @@ export class TypeScriptSession {
   loadPackages(names: string[]): Promise<boolean> {
     const fresh = names.filter((name) => !this.packages.has(name));
     const loads = fresh.map((name) => {
-      const load = fetchPackageTypes(name)
-        .then((files) => {
-          if (!files) return false;
-          for (const [path, text] of files) this.libs.set(path, text);
-          // TypeScript caches failed lookups per file, so bump every file to resolve again.
-          for (const entry of this.files.values()) entry.version += 1;
-          return true;
-        })
-        .catch((err: unknown) => {
-          console.warn(`Could not load types for ${name}:`, err);
-          return false;
-        });
+      if (!packageCache.has(name)) {
+        packageCache.set(
+          name,
+          fetchPackageTypes(name).catch((err: unknown) => {
+            console.warn(`Could not load types for ${name}:`, err);
+            return null;
+          }),
+        );
+      }
+      const load = packageCache.get(name)!.then((files) => {
+        if (!files) return false;
+        for (const [path, text] of files) this.libs.set(path, text);
+        // TypeScript caches failed lookups per file, so bump every file to resolve again.
+        for (const entry of this.files.values()) entry.version += 1;
+        return true;
+      });
       this.packages.set(name, load);
       return load;
     });
