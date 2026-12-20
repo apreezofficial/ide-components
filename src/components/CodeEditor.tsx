@@ -3,7 +3,13 @@ import { cn } from "@/lib/utils";
 import { Minimap } from "./Minimap";
 import { computeFoldRanges } from "./foldRanges";
 import { completionsAt, type Completion } from "./autocomplete";
-import { TypeScriptSession, bufferFileName, type HoverInfo, type SignatureInfo } from "../language/typescript";
+import {
+  TypeScriptSession,
+  bufferFileName,
+  type Diagnostic,
+  type HoverInfo,
+  type SignatureInfo,
+} from "../language/typescript";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useCallback,
@@ -13,6 +19,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type UIEvent,
 } from "react";
 
@@ -94,6 +101,34 @@ function selectedLineRange(text: string, start: number, end: number) {
   return { lineStart, lineEnd: lineEnd === -1 ? text.length : lineEnd };
 }
 
+/** The text with each diagnostic range underlined in a wavy line. */
+function squiggleSegments(text: string, diagnostics: Diagnostic[]) {
+  const sorted = [...diagnostics].sort((a, b) => a.start - b.start);
+  const out: ReactNode[] = [];
+  let pos = 0;
+  sorted.forEach((d, i) => {
+    const start = Math.max(pos, Math.min(d.start, text.length));
+    const end = Math.min(text.length, start + Math.max(1, d.length));
+    if (start > pos) out.push(text.slice(pos, start));
+    if (end > start) {
+      out.push(
+        <span
+          key={i}
+          className={cn(
+            "underline decoration-wavy underline-offset-4",
+            d.severity === "error" ? "decoration-red-500" : "decoration-amber-400",
+          )}
+        >
+          {text.slice(start, end)}
+        </span>,
+      );
+    }
+    pos = Math.max(pos, end);
+  });
+  if (pos < text.length) out.push(text.slice(pos));
+  return out;
+}
+
 let charWidthCache: { font: string; width: number } | null = null;
 
 /** Width of one monospace character in px, measured with the textarea's font. */
@@ -158,6 +193,7 @@ export function CodeEditor({
   const [signature, setSignature] = useState<SignatureInfo | null>(null);
   const [hover, setHover] = useState<{ x: number; y: number; info: HoverInfo } | null>(null);
   const hoverOffset = useRef(-1);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const isScript = language === "ts" || language === "js";
   const useIntelliSense = intellisense && isScript && session !== null;
   const [scrollTop, setScrollTop] = useState(0);
@@ -226,6 +262,29 @@ export function CodeEditor({
       live = false;
     };
   }, [intellisense, isScript, session]);
+
+  // Errors and warnings, rechecked a moment after the text stops changing.
+  useEffect(() => {
+    if (!useIntelliSense || !session) {
+      setDiagnostics([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDiagnostics(session.diagnostics(bufferFileName(language as "ts" | "js"), value));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [value, useIntelliSense, session, language]);
+
+  // Gutter dots for errors, added to any markers the caller passes.
+  const effectiveMarkers = useMemo(() => {
+    if (diagnostics.length === 0) return gutterMarkers;
+    const merged: Partial<Record<number, LineMarker>> = { ...gutterMarkers };
+    for (const d of diagnostics) {
+      const line = value.slice(0, d.start).split("\n").length;
+      merged[line] = d.severity === "error" ? "error" : (merged[line] ?? "warning");
+    }
+    return merged;
+  }, [diagnostics, gutterMarkers, value]);
 
   const report = () => {
     const el = textareaRef.current;
@@ -429,7 +488,7 @@ export function CodeEditor({
             visibleLines={visible}
             activeLine={caretLine}
             mode={lineNumberMode}
-            markers={gutterMarkers}
+            markers={effectiveMarkers}
             onLineClick={onGutterClick}
             foldable={foldable}
             folded={activeFolds}
@@ -477,7 +536,7 @@ export function CodeEditor({
           lineCount={lineCount}
           activeLine={caretLine}
           mode={lineNumberMode}
-          markers={gutterMarkers}
+          markers={effectiveMarkers}
           onLineClick={onGutterClick}
           foldable={foldable}
           folded={activeFolds}
@@ -509,6 +568,16 @@ export function CodeEditor({
                 ))}
               </div>
             ))}
+          </pre>
+        )}
+        {diagnostics.length > 0 && (
+          <pre
+            className="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre p-2.5 px-3 text-transparent [tab-size:2]"
+            aria-hidden
+            data-testid="squiggles"
+            style={{ transform: `translate(${-scrollLeft}px, ${-scrollTop}px)` }}
+          >
+            {squiggleSegments(value, diagnostics)}
           </pre>
         )}
         <textarea
@@ -544,7 +613,16 @@ export function CodeEditor({
             if (offset === hoverOffset.current) return;
             hoverOffset.current = offset;
             const info = offset >= 0 ? session.hover(bufferFileName(language as "ts" | "js"), el.value, offset) : null;
-            setHover(info ? { x: e.clientX - rect.left, y: e.clientY - rect.top, info } : null);
+                  const problem = diagnostics.find((d) => offset >= d.start && offset <= d.start + d.length);
+            const documentation = [problem && `${problem.severity}: ${problem.message}`, info?.documentation]
+              .filter(Boolean)
+              .join("\n\n");
+            const shown = info ?? (problem ? { text: "", documentation: "" } : null);
+            setHover(
+              shown
+                ? { x: e.clientX - rect.left, y: e.clientY - rect.top, info: { text: shown.text, documentation } }
+                : null,
+            );
           }}
           onMouseLeave={() => {
             hoverOffset.current = -1;

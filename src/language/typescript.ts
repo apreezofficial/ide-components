@@ -49,6 +49,15 @@ export interface SignatureInfo {
   documentation: string;
 }
 
+export interface Diagnostic {
+  /** Offset where the problem starts. */
+  start: number;
+  /** Characters the problem covers. */
+  length: number;
+  message: string;
+  severity: "error" | "warning";
+}
+
 export interface HoverInfo {
   /** Type or declaration text, for example "const total: number". */
   text: string;
@@ -144,6 +153,27 @@ export class TypeScriptSession {
       text: this.ts.displayPartsToString(info.displayParts),
       documentation: this.ts.displayPartsToString(info.documentation),
     };
+  }
+
+  /** Syntax and type errors in the file. Errors and warnings only. */
+  diagnostics(fileName: string, text: string): Diagnostic[] {
+    this.setFile(fileName, text);
+    const ts = this.ts;
+    const found = [
+      ...this.service.getSyntacticDiagnostics(fileName),
+      ...this.service.getSemanticDiagnostics(fileName),
+    ];
+    const out: Diagnostic[] = [];
+    for (const d of found) {
+      if (d.category !== ts.DiagnosticCategory.Error && d.category !== ts.DiagnosticCategory.Warning) continue;
+      out.push({
+        start: d.start ?? 0,
+        length: d.length ?? 0,
+        message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+        severity: d.category === ts.DiagnosticCategory.Error ? "error" : "warning",
+      });
+    }
+    return out;
   }
 
   /** The function signature the caret is inside, if any. */
