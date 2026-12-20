@@ -6,6 +6,7 @@ import { completionsAt, type Completion } from "./autocomplete";
 import {
   TypeScriptSession,
   bufferFileName,
+  toScriptPath,
   type Diagnostic,
   type HoverInfo,
   type SignatureInfo,
@@ -91,6 +92,10 @@ export interface CodeEditorProps {
    * TypeScript library loads the first time this is on. Default false.
    */
   intellisense?: boolean;
+  /** Path of this file in the project, such as "src/main.ts". Relative imports resolve from it. */
+  fileName?: string;
+  /** Every file in the project, keyed by path, so imports and types across files resolve. Needs intellisense. */
+  projectFiles?: Record<string, string>;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -180,6 +185,8 @@ export function CodeEditor({
   folding = false,
   autocomplete = false,
   intellisense = false,
+  fileName,
+  projectFiles,
   completions = [],
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -195,6 +202,10 @@ export function CodeEditor({
   const hoverOffset = useRef(-1);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const isScript = language === "ts" || language === "js";
+  const scriptPath = useMemo(
+    () => (fileName ? toScriptPath(fileName) : bufferFileName(language === "js" ? "js" : "ts")),
+    [fileName, language],
+  );
   const useIntelliSense = intellisense && isScript && session !== null;
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
@@ -263,6 +274,11 @@ export function CodeEditor({
     };
   }, [intellisense, isScript, session]);
 
+  // Keep the TypeScript project in step with the other files the caller passes.
+  useEffect(() => {
+    if (useIntelliSense && session && projectFiles) session.syncFiles(projectFiles);
+  }, [useIntelliSense, session, projectFiles]);
+
   // Errors and warnings, rechecked a moment after the text stops changing.
   useEffect(() => {
     if (!useIntelliSense || !session) {
@@ -270,10 +286,10 @@ export function CodeEditor({
       return;
     }
     const timer = setTimeout(() => {
-      setDiagnostics(session.diagnostics(bufferFileName(language as "ts" | "js"), value));
+      setDiagnostics(session.diagnostics(scriptPath, value));
     }, 250);
     return () => clearTimeout(timer);
-  }, [value, useIntelliSense, session, language]);
+  }, [value, useIntelliSense, session, scriptPath]);
 
   // Gutter dots for errors, added to any markers the caller passes.
   const effectiveMarkers = useMemo(() => {
@@ -295,7 +311,7 @@ export function CodeEditor({
     setCaretLine(line);
     setCaretColumn(column);
     if (useIntelliSense && session) {
-      setSignature(session.signature(bufferFileName(language as "ts" | "js"), el.value, el.selectionStart));
+      setSignature(session.signature(scriptPath, el.value, el.selectionStart));
     }
     onCursorChange?.({
       line,
@@ -330,7 +346,7 @@ export function CodeEditor({
     }
     const found =
       useIntelliSense && session
-        ? session.complete(bufferFileName(language as "ts" | "js"), text, caret)
+        ? session.complete(scriptPath, text, caret)
         : completionsAt(text, caret, completions, { force });
     setSuggest(found ? { ...found, index: 0 } : null);
   };
@@ -612,7 +628,7 @@ export function CodeEditor({
             const offset = offsetAtPoint(el, e.clientX - rect.left, e.clientY - rect.top);
             if (offset === hoverOffset.current) return;
             hoverOffset.current = offset;
-            const info = offset >= 0 ? session.hover(bufferFileName(language as "ts" | "js"), el.value, offset) : null;
+            const info = offset >= 0 ? session.hover(scriptPath, el.value, offset) : null;
                   const problem = diagnostics.find((d) => offset >= d.start && offset <= d.start + d.length);
             const documentation = [problem && `${problem.severity}: ${problem.message}`, info?.documentation]
               .filter(Boolean)

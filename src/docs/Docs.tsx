@@ -1197,6 +1197,46 @@ function IntelliSenseExample() {
   );
 }
 
+const MULTI_DOCS: EditorDocument[] = [
+  {
+    id: "src/math.ts",
+    title: "math.ts",
+    content: `export function add(a: number, b: number): number {
+  return a + b;
+}
+
+export const PI = 3.14;
+`,
+  },
+  {
+    id: "src/main.ts",
+    title: "main.ts",
+    content: `import { add, PI } from "./math";
+
+const total = add(1, 2);
+const label: string = add(total, PI);
+console.log(total, label);
+`,
+  },
+];
+
+function MultiFileExample() {
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="text-xs text-muted-foreground">
+        main.ts imports from math.ts. Hover add to see its type from the other file. The squiggle on label is a type error that needs math.ts to check.
+      </div>
+      <div className="flex h-80 overflow-hidden rounded-md border">
+        <TabGroups
+          documents={MULTI_DOCS}
+          initialOpenIds={["src/main.ts"]}
+          editor={{ intellisense: true, autocomplete: true, completions: TS_KEYWORDS }}
+        />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1607,6 +1647,19 @@ const SECTIONS: SectionDoc[] = [
       { name: "Note", type: "install typescript", description: "The package must be installed in the app. It is bundled with the docs site." },
     ],
     example: <IntelliSenseExample />,
+  },
+  {
+    id: "multi-file",
+    title: "Multi-file IntelliSense",
+    summary:
+      "IntelliSense sees every file in the editor group. Imports between files resolve, so types, hovers and errors cross file boundaries. Open a file to edit it and the other files update the checks as you type.",
+    props: [
+      { name: "CodeEditor: fileName", type: "string", description: "Path of this file, such as \"src/main.ts\". Relative imports resolve from it." },
+      { name: "CodeEditor: projectFiles", type: "Record<string, string>", description: "Every file keyed by path. TabGroups passes its open contents for you." },
+      { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group." },
+      { name: "Limit", type: "no node_modules", description: "Imports from packages do not resolve yet. Only files in the project are checked." },
+    ],
+    example: <MultiFileExample />,
   },
 ];
 

@@ -42,6 +42,8 @@ export interface EditorOptions {
   autocomplete?: boolean;
   /** Keywords suggested first when autocomplete is on. */
   completions?: readonly string[];
+  /** TypeScript and JavaScript intellisense, with types shared across the open files. Default false. */
+  intellisense?: boolean;
 }
 
 export interface TabGroupsProps {
@@ -379,6 +381,9 @@ export function TabGroups({
                   folding={editor.folding}
                   autocomplete={editor.autocomplete}
                   completions={editor.completions}
+                  intellisense={editor.intellisense}
+                  fileName={group.activeId}
+                  projectFiles={contents}
                   revealLine={
                     reveal && reveal.docId === group.activeId
                       ? { line: reveal.line, nonce: reveal.nonce }

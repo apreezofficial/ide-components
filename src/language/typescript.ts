@@ -83,12 +83,12 @@ export class TypeScriptSession {
       jsx: ts.JsxEmit.Preserve,
       strict: true,
       noEmit: true,
-      lib: [DEFAULT_LIB],
+      lib: [DEFAULT_LIB, "lib.dom.d.ts"],
     };
 
     const host: TS.LanguageServiceHost = {
       getCompilationSettings: () => options,
-      getScriptFileNames: () => [...this.files.keys()],
+      getScriptFileNames: () => [...this.files.keys()].filter((name) => SOURCE_FILE.test(name)),
       getScriptVersion: (fileName) => String(this.files.get(fileName)?.version ?? 0),
       getScriptSnapshot: (fileName) => {
         const text = this.files.get(fileName)?.text ?? this.libs.get(fileName);
@@ -118,6 +118,24 @@ export class TypeScriptSession {
       return new TypeScriptSession(ts, libs);
     })();
     return sessionPromise;
+  }
+
+  /** Sets the text of one file. `fileName` is a path such as "/buffer.ts". */
+  /**
+   * Makes the project match `files`: every listed file is set, and any other
+   * source file from an earlier sync is removed. Keys are paths without a
+   * leading slash, such as "src/utils.ts".
+   */
+  syncFiles(files: Record<string, string>) {
+    const wanted = new Set<string>();
+    for (const [path, text] of Object.entries(files)) {
+      const name = toScriptPath(path);
+      wanted.add(name);
+      this.setFile(name, text);
+    }
+    for (const name of [...this.files.keys()]) {
+      if (!wanted.has(name)) this.files.delete(name);
+    }
   }
 
   /** Sets the text of one file. `fileName` is a path such as "/buffer.ts". */
@@ -199,7 +217,14 @@ export class TypeScriptSession {
   }
 }
 
-/** File name the editor uses for the TypeScript service, from the language. */
+const SOURCE_FILE = /\.(d\.ts|ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+/** Turns a project path such as "src/utils.ts" into the service's "/src/utils.ts". */
+export function toScriptPath(path: string): string {
+  return "/" + path.replace(/^\/+/, "");
+}
+
+/** File name the editor uses when it has no path, from the language. */
 export function bufferFileName(language: "ts" | "js"): string {
   return language === "ts" ? "/buffer.ts" : "/buffer.js";
 }
