@@ -280,7 +280,9 @@ export function CodeEditor({
   // Keep the TypeScript project in step with the other files the caller passes.
   useEffect(() => {
     if (useIntelliSense && session && projectFiles) session.syncFiles(projectFiles);
-  }, [useIntelliSense, session, projectFiles]);
+    // The hover cache refers to the old text or project, so look again on the next move.
+    hoverOffset.current = -1;
+  }, [useIntelliSense, session, projectFiles, value]);
 
   // Fetch the types of any package the files import.
   useEffect(() => {
@@ -303,7 +305,7 @@ export function CodeEditor({
       setDiagnostics(session.diagnostics(scriptPath, value));
     }, 250);
     return () => clearTimeout(timer);
-  }, [value, useIntelliSense, session, scriptPath, packageTick]);
+  }, [value, useIntelliSense, session, scriptPath, packageTick, projectFiles]);
 
   // Gutter dots for errors, added to any markers the caller passes.
   const effectiveMarkers = useMemo(() => {

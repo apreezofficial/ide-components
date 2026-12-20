@@ -1244,6 +1244,32 @@ function MultiFileExample() {
   );
 }
 
+function CrossGroupExample() {
+  const [project, setProject] = useState<"workspace" | "group">("workspace");
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <ToggleGroup value={[project]} onValueChange={(v: string[]) => v[0] && setProject(v[0] as "workspace" | "group")} variant="outline" size="sm">
+          <ToggleGroupItem value="workspace" aria-label="Workspace project">Workspace</ToggleGroupItem>
+          <ToggleGroupItem value="group" aria-label="Per-group project">Per group</ToggleGroupItem>
+        </ToggleGroup>
+        <span className="text-xs text-muted-foreground">
+          {project === "workspace"
+            ? "One project: main.ts resolves ./math from the right group."
+            : "Per group: main.ts cannot see math.ts in the other group, so its import fails."}
+        </span>
+      </div>
+      <div className="flex h-80 overflow-hidden rounded-md border">
+        <TabGroups
+          documents={MULTI_DOCS}
+          initialGroups={[["src/main.ts"], ["src/math.ts"]]}
+          editor={{ intellisense: true, project }}
+        />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1667,7 +1693,13 @@ const SECTIONS: SectionDoc[] = [
       { name: "TabGroups: editor.project", type: "\"workspace\" | \"group\"", description: "Default \"workspace\": every document is one project. \"group\": each group has its own project of the files open in it." },
       { name: "Packages", type: "jsDelivr", description: "Imported packages load their .d.ts files from jsDelivr, using the latest version. Package names are sent to jsDelivr; nothing else is. Packages with no types, and offline use, stay unresolved." },
     ],
-    example: <MultiFileExample />,
+    example: (
+      <>
+        <MultiFileExample />
+        <h3>Two groups</h3>
+        <CrossGroupExample />
+      </>
+    ),
   },
 ];
 

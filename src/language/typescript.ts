@@ -142,9 +142,15 @@ export class TypeScriptSession {
       wanted.add(name);
       this.setFile(name, text);
     }
+    let removed = false;
     for (const name of [...this.files.keys()]) {
-      if (!wanted.has(name)) this.files.delete(name);
+      if (!wanted.has(name)) {
+        this.files.delete(name);
+        removed = true;
+      }
     }
+    // Imports that used a removed file are cached as resolved, so bump the rest to resolve them again.
+    if (removed) for (const entry of this.files.values()) entry.version += 1;
   }
 
   /** Sets the text of one file. `fileName` is a path such as "/buffer.ts". */

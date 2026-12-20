@@ -56,6 +56,11 @@ export interface TabGroupsProps {
   documents: EditorDocument[];
   /** Documents open when the component first mounts, in the first group. */
   initialOpenIds?: string[];
+  /**
+   * Starts with several editor groups side by side: each inner list is one
+   * group's tabs, left to right. Overrides initialOpenIds.
+   */
+  initialGroups?: string[][];
   /** Opens a document when its request changes. */
   open?: OpenRequest | null;
   onChange?: (docId: string, content: string) => void;
@@ -93,15 +98,18 @@ type Action =
   | { type: "move"; payload: TabDragPayload; toGroupId: string; toIndex: number }
   | { type: "split"; payload: TabDragPayload; targetGroupId: string; side: "left" | "right" };
 
-const FIRST_GROUP = "group-1";
-
-function initLayout(openIds: string[]): Layout {
+function initLayout(groupTabs: string[][]): Layout {
+  const groups = groupTabs.map((tabIds, i) => ({
+    id: `group-${i + 1}`,
+    tabIds,
+    activeId: tabIds[0] ?? null,
+  }));
   return {
-    groups: [{ id: FIRST_GROUP, tabIds: openIds, activeId: openIds[0] ?? null }],
-    activeGroupId: FIRST_GROUP,
+    groups,
+    activeGroupId: groups[0].id,
     previewId: null,
     dirtyIds: [],
-    seq: 2,
+    seq: groups.length + 1,
   };
 }
 
@@ -271,6 +279,7 @@ function edgeSide(e: DragEvent<HTMLElement>): "left" | "right" | null {
 export function TabGroups({
   documents,
   initialOpenIds = [],
+  initialGroups,
   open,
   onChange,
   onActiveChange,
@@ -278,7 +287,7 @@ export function TabGroups({
   editor = {},
 }: TabGroupsProps) {
   const [reveal, setReveal] = useState<{ docId: string; line: number; nonce: number } | null>(null);
-  const [state, dispatch] = useReducer(layoutReducer, initialOpenIds, initLayout);
+  const [state, dispatch] = useReducer(layoutReducer, initialGroups ?? [initialOpenIds], initLayout);
 
   // The document in the focused group, reported to the parent.
   const focusedDoc =
