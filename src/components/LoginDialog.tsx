@@ -110,12 +110,12 @@ export function LoginForm({
     <div className="flex flex-col gap-3">
       {providers.length > 0 && (
         <>
-          <div className="flex flex-col gap-2">
+          <div className="flex shrink-0 flex-col gap-2">
             {providers.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className="flex cursor-pointer items-center gap-2.5 rounded-md border bg-card px-3 py-2 text-sm text-foreground hover:border-primary disabled:cursor-default disabled:opacity-60"
+                className="flex h-10 shrink-0 cursor-pointer items-center gap-3 rounded-xl border bg-card/60 px-3.5 text-sm font-medium text-foreground transition-colors hover:border-primary/60 hover:bg-accent disabled:cursor-default disabled:opacity-60"
                 disabled={busy}
                 onClick={() => attempt(p.id, p.run)}
               >
@@ -124,7 +124,7 @@ export function LoginForm({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2.5 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border before:content-[''] after:h-px after:flex-1 after:bg-border after:content-['']" role="separator">
+          <div className="flex shrink-0 items-center gap-2.5 py-1 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border before:content-[''] after:h-px after:flex-1 after:bg-border after:content-['']" role="separator">
             <span>or with email</span>
           </div>
         </>

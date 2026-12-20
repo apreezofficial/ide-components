@@ -124,7 +124,7 @@ export function TabBar({
 
   return (
     <div
-      className="flex shrink-0 overflow-x-auto border-b bg-secondary [scrollbar-width:none]"
+      className="flex shrink-0 items-end gap-0.5 overflow-x-auto border-b bg-card/70 px-1.5 pt-1.5 [scrollbar-width:none]"
       role="tablist"
       onDragOver={handleDragOver}
       onDragLeave={(e) => {
@@ -139,8 +139,8 @@ export function TabBar({
       {tabs.map((tab, i) => {
         const active = tab.id === activeId;
         const classes = [
-          "group relative flex h-9 cursor-grab select-none items-center gap-2 whitespace-nowrap border-r px-3 text-[13px] text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] transition-colors hover:bg-accent hover:text-foreground active:cursor-grabbing",
-          active && "bg-background text-foreground shadow-[inset_0_2px_0_var(--primary),inset_0_-1px_0_var(--background)]",
+          "group relative flex h-9 cursor-grab select-none items-center gap-2 whitespace-nowrap rounded-t-lg border border-b-0 border-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground active:cursor-grabbing",
+          active && "z-10 -mb-px h-[calc(2.25rem+1px)] border-border bg-background text-foreground hover:bg-background",
           tab.preview && "italic",
           draggingId === tab.id && "opacity-45",
           dropIndex === i && draggingId !== tab.id && "before:absolute before:inset-y-1 before:left-0 before:z-10 before:w-[3px] before:rounded before:bg-primary before:shadow-[0_0_8px_var(--primary)] before:content-['']",
@@ -168,6 +168,9 @@ export function TabBar({
             onDragStart={(e) => handleDragStart(e, tab.id)}
             onDragEnd={reset}
           >
+            {active && (
+              <span aria-hidden className="absolute inset-x-2.5 top-0 h-0.5 rounded-b-full bg-gradient-to-r from-brand to-brand-2" />
+            )}
             <span className="truncate">
               {tab.title}
               {tab.dirty ? <span className="align-middle text-[10px] text-primary" aria-label="unsaved"> ●</span> : null}
@@ -175,7 +178,7 @@ export function TabBar({
             {onClose && (
               <button
                 type="button"
-                className="grid size-[18px] cursor-pointer place-items-center rounded border-0 bg-transparent text-sm leading-none text-inherit opacity-60 hover:bg-accent group-hover:opacity-100"
+                className="grid size-5 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-sm leading-none text-inherit opacity-50 transition-opacity hover:bg-accent hover:opacity-100 group-hover:opacity-100"
                 draggable={false}
                 aria-label={`Close ${tab.title}`}
                 onClick={(e) => {

@@ -78,7 +78,7 @@ export function FullIdeExample() {
   const [view, setView] = useState<View>("explorer");
   const [rootRef, rootWidth] = useContainerWidth<HTMLDivElement>();
   // In a narrow space the sidebar and assistant float over the editor instead of sharing the row.
-  const compact = rootWidth > 0 && rootWidth < 720;
+  const compact = rootWidth > 0 && rootWidth < 640;
   const [panelOpen, setPanelOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiRequest, setAiRequest] = useState<AiRequest | null>(null);

@@ -12,7 +12,9 @@ const SIDEBAR_MAX = 520;
 const PANEL_MIN = 96;
 const KEY_STEP = 16;
 /** Workbench width in px under which the sidebars stop sharing the row with the editor. */
-const COMPACT_BELOW = 720;
+const COMPACT_BELOW = 640;
+/** Workbench width in px under which the secondary sidebar is dropped. */
+const SECONDARY_BELOW = 900;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -121,6 +123,7 @@ export function Workbench({
   const [rootRef, width] = useContainerWidth<HTMLDivElement>();
   // In a narrow space the sidebar floats over the editor and the secondary sidebar is dropped.
   const compact = width > 0 && width < COMPACT_BELOW;
+  const hideSecondary = width > 0 && width < SECONDARY_BELOW;
   const [sideW, setSideW] = React.useState(() => clamp(sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX));
   const [panelH, setPanelH] = React.useState(() => Math.max(PANEL_MIN, panelHeight));
   const [secondaryW, setSecondaryW] = React.useState(() => clamp(320, SIDEBAR_MIN, SIDEBAR_MAX));
@@ -165,7 +168,7 @@ export function Workbench({
   ) : (
     main
   );
-  const withSecondary = secondarySidebar && !compact ? (
+  const withSecondary = secondarySidebar && !hideSecondary ? (
     <div className="flex min-h-0 flex-1">
       {withSidebar}
       <ResizeHandle

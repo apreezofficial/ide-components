@@ -113,7 +113,7 @@ export function Minimap({ value, scrollFraction, viewFraction, onScrollTo, class
       }}
     >
       <canvas ref={canvasRef} className="absolute inset-x-0 top-0 text-muted-foreground" aria-hidden />
-      {sliderH > 0 && (
+      {sliderH > 0 && viewFraction < 0.999 && (
         <div
           data-testid="minimap-slider"
           className="absolute inset-x-0 border-y border-primary/40 bg-primary/15"

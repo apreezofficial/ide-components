@@ -804,16 +804,20 @@ function Level3Example() {
   const [showFloat, setShowFloat] = useState(true);
   const workspaces = [{ id: "demo", name: "ide-components", path: "~/Desktop/ap/ide-components" }, { id: "other", name: "api-server", path: "~/code/api-server" }];
   const [frameRef, frameWidth] = useContainerWidth<HTMLDivElement>();
-  const narrow = frameWidth > 0 && frameWidth < 720;
+  const narrow = frameWidth > 0 && frameWidth < 640;
   // Start with the sidebar closed when it would float over the editor.
   useEffect(() => {
-    if (narrow) setActive(null);
+    if (narrow) {
+      setActive(null);
+      setShowFloat(false);
+    }
   }, [narrow]);
   const frame = "h-[480px] overflow-hidden rounded-2xl border shadow-soft";
   return (
     <div className="grid gap-6">
       <div ref={frameRef} className={frame}>
         <Workbench
+          panelHeight={150}
           secondarySidebar={
             <Sidebar title="Outline">
               <div className="p-3 text-xs text-muted-foreground">Drag the left edge of this panel to resize it. Double-click the edge to reset.</div>

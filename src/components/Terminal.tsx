@@ -65,8 +65,8 @@ export function Terminal({ lines, onCommand, onClear, prompt = "$" }: TerminalPr
   };
 
   return (
-    <div className="flex h-full flex-col border-t bg-background font-mono text-[13px]">
-      <div className="flex-1 overflow-auto px-3.5 py-2.5" ref={outputRef} aria-live="polite">
+    <div className="flex h-full min-h-0 flex-col border-t bg-background font-mono text-[12.5px]">
+      <div className="min-h-0 flex-1 overflow-auto px-4 py-3" ref={outputRef} aria-live="polite">
         {lines.map((line) => (
           <div
             key={line.id}
@@ -76,8 +76,8 @@ export function Terminal({ lines, onCommand, onClear, prompt = "$" }: TerminalPr
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2.5 border-t px-3.5 py-2 text-primary">
-        <span aria-hidden>{prompt}</span>
+      <div className="flex items-center gap-2.5 border-t bg-card/50 px-4 py-2.5 text-primary">
+        <span aria-hidden className="font-bold">{prompt}</span>
         <input
           className="min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-foreground caret-primary outline-none"
           value={input}
