@@ -1172,6 +1172,30 @@ function AutocompleteExample() {
   );
 }
 
+const INTELLI_SAMPLE = `type Invoice = { id: string; total: number; items: string[] };
+
+function formatInvoice(invoice: Invoice, currency = "USD"): string {
+  return invoice.id + " " + invoice.total.toFixed(2) + " " + currency;
+}
+
+const invoice: Invoice = { id: "A-1", total: 42, items: [] };
+formatInvoice(invoice, "EUR");
+invoice.`;
+
+function IntelliSenseExample() {
+  const [text, setText] = useState(INTELLI_SAMPLE);
+  return (
+    <div className="grid gap-3 rounded-lg border bg-card p-4">
+      <div className="text-xs text-muted-foreground">
+        Hover a name for its type. Type a call such as formatInvoice( to see its signature. At the end, type a dot after invoice for its members. The TypeScript library loads on first use.
+      </div>
+      <div className="flex h-72 overflow-hidden rounded-md border">
+        <CodeEditor value={text} onChange={setText} language="ts" intellisense autocomplete />
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS: SectionDoc[] = [
   {
     id: "split-pane",
@@ -1569,6 +1593,19 @@ const SECTIONS: SectionDoc[] = [
       { name: "completionsAt(text, caret, extra, options)", type: "Completion | null", description: "The matching words and the range they replace, for your own editor." },
     ],
     example: <AutocompleteExample />,
+  },
+  {
+    id: "intellisense",
+    title: "IntelliSense",
+    summary:
+      "TypeScript and JavaScript support from the real compiler, running in the browser. Completions list members and names with their types, hover shows a type with its JSDoc, and a signature bar shows the call the caret is in. The TypeScript library is loaded the first time this is on.",
+    props: [
+      { name: "CodeEditor: intellisense", type: "boolean", description: "Default false. Only applies to ts and js files." },
+      { name: "TypeScriptSession.create()", type: "Promise<TypeScriptSession>", description: "Loads the compiler once. Shared by every editor." },
+      { name: "session.complete / hover / signature", type: "(file, text, offset)", description: "Completions, type info and signature help for your own UI." },
+      { name: "Note", type: "install typescript", description: "The package must be installed in the app. It is bundled with the docs site." },
+    ],
+    example: <IntelliSenseExample />,
   },
 ];
 

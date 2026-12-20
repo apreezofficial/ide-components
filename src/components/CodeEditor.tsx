@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Minimap } from "./Minimap";
 import { computeFoldRanges } from "./foldRanges";
 import { completionsAt, type Completion } from "./autocomplete";
+import { TypeScriptSession, bufferFileName, type HoverInfo, type SignatureInfo } from "../language/typescript";
 import { tokenize, tokenLines, type Language } from "./highlight";
 import {
   useCallback,
@@ -77,6 +78,12 @@ export interface CodeEditorProps {
   autocomplete?: boolean;
   /** Extra words to suggest first, such as language keywords. */
   completions?: readonly string[];
+  /**
+   * For ts and js files: suggest names from the TypeScript compiler, show the
+   * signature of the call the caret is in, and show types on hover. The
+   * TypeScript library loads the first time this is on. Default false.
+   */
+  intellisense?: boolean;
 }
 
 /** Lines to indent or outdent, from the selection start to its end. */
@@ -85,6 +92,32 @@ function selectedLineRange(text: string, start: number, end: number) {
   const endLookup = end > start && text[end - 1] === "\n" ? end - 1 : end;
   const lineEnd = text.indexOf("\n", endLookup);
   return { lineStart, lineEnd: lineEnd === -1 ? text.length : lineEnd };
+}
+
+let charWidthCache: { font: string; width: number } | null = null;
+
+/** Width of one monospace character in px, measured with the textarea's font. */
+function charWidthOf(el: HTMLTextAreaElement): number {
+  const font = getComputedStyle(el).font;
+  if (charWidthCache?.font === font) return charWidthCache.width;
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return 8;
+  ctx.font = font;
+  const width = ctx.measureText("0").width || 8;
+  charWidthCache = { font, width };
+  return width;
+}
+
+/** Offset in the text under a point in the textarea's box, or -1 past the text. */
+function offsetAtPoint(el: HTMLTextAreaElement, x: number, y: number): number {
+  const line = Math.floor((y - EDITOR_PADDING_TOP + el.scrollTop) / EDITOR_LINE_HEIGHT);
+  const lines = el.value.split("\n");
+  if (line < 0 || line >= lines.length) return -1;
+  const column = Math.round((x - 12 + el.scrollLeft) / charWidthOf(el));
+  const col = Math.min(Math.max(0, column), lines[line].length);
+  let offset = 0;
+  for (let i = 0; i < line; i++) offset += lines[i].length + 1;
+  return offset + col;
 }
 
 /**
@@ -111,6 +144,7 @@ export function CodeEditor({
   minimap = false,
   folding = false,
   autocomplete = false,
+  intellisense = false,
   completions = [],
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -120,6 +154,12 @@ export function CodeEditor({
   const [caretLine, setCaretLine] = useState(1);
   const [caretColumn, setCaretColumn] = useState(1);
   const [suggest, setSuggest] = useState<(Completion & { index: number }) | null>(null);
+  const [session, setSession] = useState<TypeScriptSession | null>(null);
+  const [signature, setSignature] = useState<SignatureInfo | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; info: HoverInfo } | null>(null);
+  const hoverOffset = useRef(-1);
+  const isScript = language === "ts" || language === "js";
+  const useIntelliSense = intellisense && isScript && session !== null;
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
   // Scroll position as fractions, for the minimap slider.
@@ -175,6 +215,18 @@ export function CodeEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealLine?.nonce]);
 
+  // Load the TypeScript service the first time intellisense is turned on.
+  useEffect(() => {
+    if (!intellisense || !isScript || session) return;
+    let live = true;
+    TypeScriptSession.create().then((s) => {
+      if (live) setSession(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [intellisense, isScript, session]);
+
   const report = () => {
     const el = textareaRef.current;
     if (!el) return;
@@ -183,6 +235,9 @@ export function CodeEditor({
     const column = before.length - before.lastIndexOf("\n");
     setCaretLine(line);
     setCaretColumn(column);
+    if (useIntelliSense && session) {
+      setSignature(session.signature(bufferFileName(language as "ts" | "js"), el.value, el.selectionStart));
+    }
     onCursorChange?.({
       line,
       column,
@@ -214,7 +269,10 @@ export function CodeEditor({
       setSuggest(null);
       return;
     }
-    const found = completionsAt(text, caret, completions, { force });
+    const found =
+      useIntelliSense && session
+        ? session.complete(bufferFileName(language as "ts" | "js"), text, caret)
+        : completionsAt(text, caret, completions, { force });
     setSuggest(found ? { ...found, index: 0 } : null);
   };
 
@@ -474,8 +532,48 @@ export function CodeEditor({
           }}
           onSelect={report}
           onScroll={handleScroll}
-          onBlur={() => setSuggest(null)}
+          onBlur={() => {
+            setSuggest(null);
+            setHover(null);
+          }}
+          onMouseMove={(e) => {
+            if (!useIntelliSense || !session || !textareaRef.current) return;
+            const el = textareaRef.current;
+            const rect = el.getBoundingClientRect();
+            const offset = offsetAtPoint(el, e.clientX - rect.left, e.clientY - rect.top);
+            if (offset === hoverOffset.current) return;
+            hoverOffset.current = offset;
+            const info = offset >= 0 ? session.hover(bufferFileName(language as "ts" | "js"), el.value, offset) : null;
+            setHover(info ? { x: e.clientX - rect.left, y: e.clientY - rect.top, info } : null);
+          }}
+          onMouseLeave={() => {
+            hoverOffset.current = -1;
+            setHover(null);
+          }}
         />
+        {hover && (
+          <div
+            data-testid="hover-info"
+            className="pointer-events-none absolute z-20 max-w-md rounded-md border bg-popover px-2.5 py-1.5 font-mono text-xs text-popover-foreground shadow-md"
+            style={{ left: hover.x + 8, top: hover.y + 16 }}
+          >
+            <div className="whitespace-pre-wrap">{hover.info.text}</div>
+            {hover.info.documentation && (
+              <div className="mt-1 font-sans whitespace-pre-wrap text-muted-foreground">{hover.info.documentation}</div>
+            )}
+          </div>
+        )}
+        {signature && !suggest && (
+          <div
+            data-testid="signature-help"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 truncate border-t bg-popover px-3 py-1 font-mono text-xs text-popover-foreground"
+          >
+            {signature.label}
+            {signature.parameters[signature.activeParameter] && (
+              <span className="ml-3 text-primary">{signature.parameters[signature.activeParameter]}</span>
+            )}
+          </div>
+        )}
         {suggest && (
           <ul
             role="listbox"
