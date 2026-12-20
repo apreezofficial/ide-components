@@ -42,8 +42,14 @@ export interface EditorOptions {
   autocomplete?: boolean;
   /** Keywords suggested first when autocomplete is on. */
   completions?: readonly string[];
-  /** TypeScript and JavaScript intellisense, with types shared across the open files. Default false. */
+  /** TypeScript and JavaScript intellisense. Default false. */
   intellisense?: boolean;
+  /**
+   * Which files form the TypeScript project. "workspace" (default) includes
+   * every document, so imports resolve across groups. "group" includes only
+   * the files open in each group.
+   */
+  project?: "workspace" | "group";
 }
 
 export interface TabGroupsProps {
@@ -383,7 +389,11 @@ export function TabGroups({
                   completions={editor.completions}
                   intellisense={editor.intellisense}
                   fileName={group.activeId}
-                  projectFiles={Object.fromEntries(group.tabIds.map((id) => [id, contents[id] ?? ""]))}
+                  projectFiles={
+                    editor.project === "group"
+                      ? Object.fromEntries(group.tabIds.map((id) => [id, contents[id] ?? ""]))
+                      : contents
+                  }
                   revealLine={
                     reveal && reveal.docId === group.activeId
                       ? { line: reveal.line, nonce: reveal.nonce }

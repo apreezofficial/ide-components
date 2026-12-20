@@ -1654,11 +1654,12 @@ const SECTIONS: SectionDoc[] = [
     id: "multi-file",
     title: "Multi-file IntelliSense",
     summary:
-      "Each editor group is its own TypeScript project. It sees the files open in that group, so imports between them resolve and types, hovers and errors cross file boundaries. A file open only in another group is not visible here.",
+      "TabGroups uses one TypeScript project for the whole workspace by default, so imports resolve across every group. Set project to \"group\" to give each group its own project, which sees only the files open in it.",
     props: [
       { name: "CodeEditor: fileName", type: "string", description: "Path of this file, such as \"src/main.ts\". Relative imports resolve from it." },
       { name: "CodeEditor: projectFiles", type: "Record<string, string>", description: "Every file keyed by path. TabGroups passes its open contents for you." },
-      { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group. Each group has its own session and project." },
+      { name: "TabGroups: editor.intellisense", type: "boolean", description: "Turns intellisense on for every group." },
+      { name: "TabGroups: editor.project", type: "\"workspace\" | \"group\"", description: "Default \"workspace\": every document is one project. \"group\": each group has its own project of the files open in it." },
       { name: "Packages", type: "jsDelivr", description: "Imported packages load their .d.ts files from jsDelivr, using the latest version. Package names are sent to jsDelivr; nothing else is. Packages with no types, and offline use, stay unresolved." },
     ],
     example: <MultiFileExample />,
