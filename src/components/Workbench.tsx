@@ -15,6 +15,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 interface ResizeHandleProps {
   orientation: "vertical" | "horizontal";
+  /** For a region on the right: dragging or the left arrow makes it grow. */
+  invert?: boolean;
   label: string;
   onDrag: (delta: number) => void;
   onKeyStep: (delta: number) => void;
@@ -25,9 +27,10 @@ interface ResizeHandleProps {
  * A thin divider you drag to resize a region. It moves with the mouse and with
  * arrow keys, and double-click restores the starting size.
  */
-function ResizeHandle({ orientation, label, onDrag, onKeyStep, onReset }: ResizeHandleProps) {
+function ResizeHandle({ orientation, invert = false, label, onDrag, onKeyStep, onReset }: ResizeHandleProps) {
   const start = React.useRef<number | null>(null);
   const vertical = orientation === "vertical";
+  const sign = invert ? -1 : 1;
   return (
     <div
       role="separator"
@@ -48,7 +51,7 @@ function ResizeHandle({ orientation, label, onDrag, onKeyStep, onReset }: Resize
         const pos = vertical ? e.clientX : e.clientY;
         const delta = pos - start.current;
         start.current = pos;
-        onDrag(delta);
+        onDrag(sign * delta);
       }}
       onPointerUp={(e) => {
         start.current = null;
@@ -59,8 +62,8 @@ function ResizeHandle({ orientation, label, onDrag, onKeyStep, onReset }: Resize
       }}
       onDoubleClick={onReset}
       onKeyDown={(e) => {
-        const grow = vertical ? "ArrowRight" : "ArrowUp";
-        const shrink = vertical ? "ArrowLeft" : "ArrowDown";
+        const grow = vertical ? (invert ? "ArrowLeft" : "ArrowRight") : "ArrowUp";
+        const shrink = vertical ? (invert ? "ArrowRight" : "ArrowLeft") : "ArrowDown";
         if (e.key === grow) {
           e.preventDefault();
           onKeyStep(KEY_STEP);
@@ -114,6 +117,7 @@ export function Workbench({
 }: WorkbenchProps) {
   const [sideW, setSideW] = React.useState(() => clamp(sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX));
   const [panelH, setPanelH] = React.useState(() => Math.max(PANEL_MIN, panelHeight));
+  const [secondaryW, setSecondaryW] = React.useState(() => clamp(320, SIDEBAR_MIN, SIDEBAR_MAX));
   const panelMax = () => Math.max(PANEL_MIN, Math.round(window.innerHeight * 0.8));
 
   const main = (
@@ -151,7 +155,17 @@ export function Workbench({
   const withSecondary = secondarySidebar ? (
     <div className="flex min-h-0 flex-1">
       {withSidebar}
-      <aside className="flex min-h-0 w-80 shrink-0 flex-col border-l bg-card">{secondarySidebar}</aside>
+      <ResizeHandle
+        orientation="vertical"
+        invert
+        label="Resize secondary sidebar"
+        onDrag={(d) => setSecondaryW((w) => clamp(w + d, SIDEBAR_MIN, SIDEBAR_MAX))}
+        onKeyStep={(d) => setSecondaryW((w) => clamp(w + d, SIDEBAR_MIN, SIDEBAR_MAX))}
+        onReset={() => setSecondaryW(clamp(320, SIDEBAR_MIN, SIDEBAR_MAX))}
+      />
+      <aside className="flex min-h-0 shrink-0 flex-col border-l bg-card" style={{ width: secondaryW }}>
+        {secondarySidebar}
+      </aside>
     </div>
   ) : (
     withSidebar

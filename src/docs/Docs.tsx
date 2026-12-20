@@ -795,6 +795,11 @@ function Level3Example() {
     <div className="grid gap-6">
       <div className={frame}>
         <Workbench
+          secondarySidebar={
+            <Sidebar title="Outline">
+              <div className="p-3 text-xs text-muted-foreground">Drag the left edge of this panel to resize it. Double-click the edge to reset.</div>
+            </Sidebar>
+          }
           titleBar={
             <TitleBar
               title="ide-components"
