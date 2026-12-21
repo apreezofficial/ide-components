@@ -87,9 +87,8 @@ export function DataTable<T>({
               <th className="w-9 px-3 py-2">
                 <Checkbox
                   aria-label="Select all rows"
-                  checked={allSelected}
-                  indeterminate={someSelected}
-                  onCheckedChange={(checked: boolean) => setSelection(checked ? allKeys : [])}
+                  checked={someSelected && !allSelected ? "indeterminate" : allSelected}
+                  onCheckedChange={(checked) => setSelection(checked === true ? allKeys : [])}
                 />
               </th>
             )}
@@ -144,8 +143,8 @@ export function DataTable<T>({
                       aria-label={`Select row ${key}`}
                       checked={isSelected}
                       onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                      onCheckedChange={(checked: boolean) =>
-                        setSelection(checked ? [...selected, key] : [...selected].filter((k) => k !== key))
+                      onCheckedChange={(checked) =>
+                        setSelection(checked === true ? [...selected, key] : [...selected].filter((k) => k !== key))
                       }
                     />
                   </td>

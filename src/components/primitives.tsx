@@ -192,7 +192,7 @@ export function RadioField({ label, options, value, onValueChange, description }
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium text-foreground">{label}</legend>
       {description && <span className="text-xs text-muted-foreground">{description}</span>}
-      <RadioGroup value={value} onValueChange={(v: string) => onValueChange(v)} className="gap-2">
+      <RadioGroup value={value} onValueChange={(v) => v != null && onValueChange(v)} className="gap-2">
         {options.map((o) => (
           <label key={o.value} className="flex cursor-pointer items-center gap-2 text-sm">
             <RadioGroupItem value={o.value} />

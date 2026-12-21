@@ -230,23 +230,17 @@ export function ComboboxField({
   placeholder = "Search…",
   emptyMessage = "No matches",
 }: ComboboxFieldProps) {
-  const selected = options.find((o) => o.value === value) ?? null;
   return (
-    <Combobox
-      items={options}
-      value={selected}
-      onValueChange={(item: ComboOption | null) => onValueChange(item?.value ?? null)}
-      itemToStringLabel={(item: ComboOption) => item.label}
-    >
+    <Combobox value={value} onValueChange={(next: string | null) => onValueChange(next ?? null)}>
       <ComboboxInput placeholder={placeholder} aria-label={label} className="w-full" />
       <ComboboxContent>
         <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
         <ComboboxList>
-          {(item: ComboOption) => (
-            <ComboboxItem key={item.value} value={item}>
+          {options.map((item) => (
+            <ComboboxItem key={item.value} value={item.value}>
               {item.label}
             </ComboboxItem>
-          )}
+          ))}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
@@ -255,7 +249,7 @@ export function ComboboxField({
 
 // Re-exports so consumers import every Level 2 piece from one place.
 export { Toaster } from "@/components/ui/sonner";
-export { toast } from "sonner";
+export { toast } from "@ui-sdk/react/toast";
 export { Popover, PopoverContent, PopoverTrigger, PopoverTitle, PopoverDescription } from "@/components/ui/popover";
 export { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 export { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";

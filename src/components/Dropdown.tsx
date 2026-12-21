@@ -41,7 +41,7 @@ export interface DropdownProps {
   className?: string;
 }
 
-/** A button that opens a menu. Keyboard navigation, Escape and outside clicks come from Radix. */
+/** A button that opens a menu. Keyboard navigation, Escape and outside clicks come from ui-sdk. */
 export function Dropdown({ label, items, align = "left", ariaLabel, chevron = true, className }: DropdownProps) {
   return (
     <DropdownMenu>
@@ -66,9 +66,10 @@ export function Dropdown({ label, items, align = "left", ariaLabel, chevron = tr
             return (
               <DropdownMenuCheckboxItem
                 key={item.id}
+                value={item.id}
                 checked={item.checked}
                 disabled={item.disabled}
-                onClick={() => item.run?.()}
+                onCheckedChange={() => item.run?.()}
               >
                 {content}
               </DropdownMenuCheckboxItem>
@@ -77,6 +78,7 @@ export function Dropdown({ label, items, align = "left", ariaLabel, chevron = tr
           return (
             <DropdownMenuItem
               key={item.id}
+              value={item.id}
               disabled={item.disabled}
               variant={item.danger ? "destructive" : "default"}
               onClick={() => item.run?.()}

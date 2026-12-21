@@ -40,8 +40,8 @@ export interface DrawerProps extends OverlayCommonProps {
 /** A panel that slides in from the side of the window. */
 export function Drawer({ open, onClose, title, children, side = "right", width = 320 }: DrawerProps) {
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side={side} style={{ width, maxWidth: "100vw" }}>
+    <Sheet side={side} open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent style={{ width, maxWidth: "100vw" }}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription className="sr-only">{title}</SheetDescription>

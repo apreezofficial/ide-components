@@ -155,7 +155,7 @@ export function Hero({ children }: { children?: ReactNode }) {
       />
       <div className="relative">
         <div className="mb-4 flex flex-wrap gap-2">
-          {["React 19", "TypeScript", "Tailwind v4", "Base UI"].map((t) => (
+          {["React 19", "TypeScript", "Tailwind v4", "UI SDK"].map((t) => (
             <span key={t} className="rounded-full border bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
               {t}
             </span>

@@ -1699,7 +1699,7 @@ const SECTIONS: SectionDoc[] = [
       { name: "PathBreadcrumbs", type: "{ segments, onNavigate? }", description: "Clickable path segments." },
       { name: "toast, Toaster", type: "sonner", description: "Temporary notifications. Mount Toaster once, then call toast.success, toast.error or toast." },
       { name: "EmptyState, ErrorState", type: "{ title, description?, action? } / { message, onRetry?, details? }", description: "What to show when a panel is empty or something failed, with a next step." },
-      { name: "Popover, Accordion, Table, Tabs, ToggleGroup", type: "shadcn primitives", description: "Re-exported from the shadcn/ui components in src/components/ui." },
+      { name: "Popover, Accordion, Table, Tabs, ToggleGroup", type: "ui-sdk", description: "Styled wrappers over the ui-sdk components, in src/components/ui." },
     ],
     example: <Level2Example />,
   },

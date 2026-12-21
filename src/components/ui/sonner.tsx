@@ -1,47 +1,20 @@
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle, ToastAction } from "@ui-sdk/react/toast"
+import { XIcon } from "lucide-react"
 
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
-
-  return (
-    <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
-      icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
-      }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
-      toastOptions={{
-        classNames: {
-          toast: "cn-toast",
-        },
-      }}
-      {...props}
-    />
-  )
-}
+/** Mount once near the root; call `toast()` from anywhere. */
+const Toaster = () => (
+  <ToastRegion className="fixed right-4 bottom-4 z-[100] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 outline-none">
+    {() => (
+      <Toast className="relative grid gap-0.5 rounded-xl border-0 bg-popover p-3 pr-9 text-sm text-popover-foreground shadow-pop ring-1 ring-foreground/10 transition-[opacity,translate] duration-200 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-ending-style:translate-y-2 data-ending-style:opacity-0">
+        <ToastTitle className="font-medium" />
+        <ToastDescription className="text-muted-foreground" />
+        <ToastAction className="mt-2 w-fit rounded-md border border-input px-2 py-1 text-xs font-medium hover:bg-muted" />
+        <ToastClose aria-label="Dismiss" className="absolute top-2 right-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <XIcon className="size-3.5" />
+        </ToastClose>
+      </Toast>
+    )}
+  </ToastRegion>
+)
 
 export { Toaster }
