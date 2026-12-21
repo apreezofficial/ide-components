@@ -228,8 +228,8 @@ export function DiagnosticsPanel({
   return (
     <div className={cn("flex flex-col", className)}>
       <div className="flex items-center gap-2 px-2 pb-1 text-xs">
-        <Badge variant="destructive">{errors} errors</Badge>
-        <Badge variant="outline">{warnings} warnings</Badge>
+        <Badge variant="destructive">{errors} {errors === 1 ? "error" : "errors"}</Badge>
+        <Badge variant="outline">{warnings} {warnings === 1 ? "warning" : "warnings"}</Badge>
       </div>
       <div className="flex flex-col overflow-auto" role="list" aria-label="Problems">
         {diagnostics.map((d) => (

@@ -155,6 +155,7 @@ import {
 } from "../components";
 import { THEMES, useTheme, type ThemeId } from "../theme";
 import { DocsFrame, Hero, SectionBlock, orderSections } from "./shell";
+import { Demo, DemoGrid } from "./Demo";
 import { cn } from "@/lib/utils";
 import { DEEP_TREE, INITIAL_DOCS, TREE } from "./fixtures";
 import { FullIdeExample } from "./FullIde";
@@ -913,7 +914,7 @@ function Level4Example() {
   const md = "# Notes\n\nSome **bold** text and `code`.\n\n- first item\n- [docs](https://example.com)\n\n```\nnpm run build\n```";
   const bytes = new TextEncoder().encode("IDE\x00\x01 hello, bytes!\nsecond row");
   return (
-    <Tabs defaultValue="explorer" className="rounded-lg border bg-card p-4">
+    <Tabs defaultValue="explorer" className="rounded-2xl border bg-card/40 p-3 sm:p-4">
       <TabsList>
         <TabsTrigger value="explorer">Explorer</TabsTrigger>
         <TabsTrigger value="search">Search</TabsTrigger>
@@ -923,58 +924,112 @@ function Level4Example() {
         <TabsTrigger value="debug">Debug</TabsTrigger>
         <TabsTrigger value="viewers">Viewers</TabsTrigger>
       </TabsList>
-      <TabsContent value="explorer" className="grid gap-4 pt-3 sm:grid-cols-2">
-        <FileExplorer
-          title="Project"
-          selectedPath={selected}
-          onOpen={(e) => setSelected(e.path)}
-          defaultExpandedPaths={["src"]}
-          entries={[
-            { path: "src", name: "src", kind: "folder", children: [{ path: "src/main.ts", name: "main.ts", kind: "file" }, { path: "src/utils.ts", name: "utils.ts", kind: "file" }] },
-            { path: "README.md", name: "README.md", kind: "file" },
-            { path: "dist", name: "dist", kind: "symlink" },
-          ]}
-        />
-        <div className="flex flex-col gap-2">
-          <FileTreeItem name="main.ts" kind="file" status="modified" />
-          <FileTreeItem name="new-file.ts" kind="file" status="untracked" />
-          <FileTreeItem name="assets" kind="folder" open />
-          <div className="flex gap-3 text-xs text-muted-foreground"><FileIcon name="data.json" /> json <FileIcon name="image.png" /> image</div>
-        </div>
+      <TabsContent value="explorer" className="pt-4">
+        <DemoGrid>
+          <Demo title="FileExplorer" hint="Click a folder to open it">
+            <FileExplorer
+              title="Project"
+              selectedPath={selected}
+              onOpen={(e) => setSelected(e.path)}
+              defaultExpandedPaths={["src"]}
+              entries={[
+                { path: "src", name: "src", kind: "folder", children: [{ path: "src/main.ts", name: "main.ts", kind: "file" }, { path: "src/utils.ts", name: "utils.ts", kind: "file" }] },
+                { path: "README.md", name: "README.md", kind: "file" },
+                { path: "dist", name: "dist", kind: "symlink" },
+              ]}
+            />
+          </Demo>
+          <Demo title="FileTreeItem and FileIcon" hint="Git status colors">
+            <div className="flex flex-col gap-2">
+              <FileTreeItem name="main.ts" kind="file" status="modified" />
+              <FileTreeItem name="new-file.ts" kind="file" status="untracked" />
+              <FileTreeItem name="assets" kind="folder" open />
+              <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+                <FileIcon name="data.json" /> json <FileIcon name="image.png" /> image
+              </div>
+            </div>
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="search" className="grid gap-4 pt-3">
-        <FindReplace text={text} onReplace={setText} />
-        <SearchResult file="src/main.ts" line={1} lineText="const greeting = 'hello';" range={[6, 14]} />
-        <OutlineView symbols={[{ id: "f", name: "greet", kind: "function", line: 3, children: [{ id: "v", name: "name", kind: "variable", line: 4 }] }]} />
-        <SymbolPicker symbols={[{ id: "f", name: "greet", kind: "function", line: 3 }, { id: "c", name: "Store", kind: "class", line: 10 }]} onPick={() => {}} />
+      <TabsContent value="search" className="pt-4">
+        <DemoGrid>
+          <Demo title="FindReplace" hint="Type in Find to highlight matches" wide>
+            <FindReplace text={text} onReplace={setText} />
+          </Demo>
+          <Demo title="SearchResult">
+            <SearchResult file="src/main.ts" line={1} lineText="const greeting = 'hello';" range={[6, 14]} />
+          </Demo>
+          <Demo title="OutlineView">
+            <OutlineView symbols={[{ id: "f", name: "greet", kind: "function", line: 3, children: [{ id: "v", name: "name", kind: "variable", line: 4 }] }]} />
+          </Demo>
+          <Demo title="SymbolPicker" hint="Filter by name" wide>
+            <SymbolPicker symbols={[{ id: "f", name: "greet", kind: "function", line: 3 }, { id: "c", name: "Store", kind: "class", line: 10 }]} onPick={() => {}} />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="problems" className="pt-3">
-        <DiagnosticsPanel diagnostics={[{ id: "1", severity: "error", message: "Type 'number' is not assignable to type 'string'.", file: "src/main.ts", line: 7, column: 3 }, { id: "2", severity: "warning", message: "'name' is declared but never used.", file: "src/utils.ts", line: 12 }]} />
+      <TabsContent value="problems" className="pt-4">
+        <Demo title="DiagnosticsPanel" hint="Errors and warnings with locations">
+          <DiagnosticsPanel diagnostics={[{ id: "1", severity: "error", message: "Type 'number' is not assignable to type 'string'.", file: "src/main.ts", line: 7, column: 3 }, { id: "2", severity: "warning", message: "'name' is declared but never used.", file: "src/utils.ts", line: 12 }]} />
+        </Demo>
       </TabsContent>
-      <TabsContent value="terminal" className="grid gap-3 pt-3">
-        <TerminalTabs sessions={[{ id: "t1", title: "zsh", running: true }, { id: "t2", title: "node" }]} activeId={term} onSelect={setTerm} onNew={() => {}} onClose={() => {}} />
-        <TerminalOutput text={"\x1b[32m✔\x1b[0m build ok\n\x1b[33m⚠\x1b[0m 1 warning\n\x1b[31m✖\x1b[0m 1 error"} />
-        <OutputPanel channels={[{ id: "build", name: "Build", text: "compiling…\ndone" }, { id: "log", name: "Log", text: "ready" }]} />
+      <TabsContent value="terminal" className="pt-4">
+        <DemoGrid>
+          <Demo title="TerminalTabs" hint="Sessions with a running dot" wide>
+            <TerminalTabs sessions={[{ id: "t1", title: "zsh", running: true }, { id: "t2", title: "node" }]} activeId={term} onSelect={setTerm} onNew={() => {}} onClose={() => {}} />
+          </Demo>
+          <Demo title="TerminalOutput" hint="ANSI colors">
+            <TerminalOutput text={"\x1b[32m✔\x1b[0m build ok\n\x1b[33m⚠\x1b[0m 1 warning\n\x1b[31m✖\x1b[0m 1 error"} />
+          </Demo>
+          <Demo title="OutputPanel" hint="Switch channels">
+            <OutputPanel channels={[{ id: "build", name: "Build", text: "compiling…\ndone" }, { id: "log", name: "Log", text: "ready" }]} />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="tasks" className="pt-3">
-        <TaskRunner tasks={[{ id: "build", label: "Build", command: "npm run build" }, { id: "test", label: "Test", command: "npm test" }]} states={{ build: "passed", test: "failed" }} onRun={() => {}} />
+      <TabsContent value="tasks" className="pt-4">
+        <Demo title="TaskRunner" hint="Run a task with the play button">
+          <TaskRunner tasks={[{ id: "build", label: "Build", command: "npm run build" }, { id: "test", label: "Test", command: "npm test" }]} states={{ build: "passed", test: "failed" }} onRun={() => {}} />
+        </Demo>
       </TabsContent>
-      <TabsContent value="debug" className="grid gap-4 pt-3 sm:grid-cols-2">
-        <DebugConsole lines={debugLines} onEvaluate={(expr) => setDebugLines((l) => [...l, { id: crypto.randomUUID(), kind: "input", text: expr }, { id: crypto.randomUUID(), kind: "output", text: `→ ${expr}` }])} />
-        <div className="grid gap-4">
-          <VariableInspector variables={{ greeting: "hello", count: 2, user: { name: "Ada" } }} />
-          <CallStack frames={[{ id: "f1", name: "greet", file: "src/main.ts", line: 3 }, { id: "f2", name: "main", file: "src/main.ts", line: 9 }]} activeId="f1" />
-        </div>
-        <BreakpointList breakpoints={bps} onToggle={(id) => setBps((b) => b.map((x) => (x.id === id ? { ...x, enabled: !x.enabled } : x)))} onRemove={(id) => setBps((b) => b.filter((x) => x.id !== id))} />
-        <WatchExpression watches={watches} onAdd={(e) => setWatches((w) => [...w, { id: crypto.randomUUID(), expression: e, value: e }])} onRemove={(id) => setWatches((w) => w.filter((x) => x.id !== id))} />
+      <TabsContent value="debug" className="pt-4">
+        <DemoGrid>
+          <Demo title="DebugConsole" hint="Evaluate an expression">
+            <DebugConsole lines={debugLines} onEvaluate={(expr) => setDebugLines((l) => [...l, { id: crypto.randomUUID(), kind: "input", text: expr }, { id: crypto.randomUUID(), kind: "output", text: `→ ${expr}` }])} />
+          </Demo>
+          <Demo title="VariableInspector" hint="Expand objects">
+            <VariableInspector variables={{ greeting: "hello", count: 2, user: { name: "Ada" } }} />
+          </Demo>
+          <Demo title="CallStack">
+            <CallStack frames={[{ id: "f1", name: "greet", file: "src/main.ts", line: 3 }, { id: "f2", name: "main", file: "src/main.ts", line: 9 }]} activeId="f1" />
+          </Demo>
+          <Demo title="BreakpointList" hint="Toggle or remove">
+            <BreakpointList breakpoints={bps} onToggle={(id) => setBps((b) => b.map((x) => (x.id === id ? { ...x, enabled: !x.enabled } : x)))} onRemove={(id) => setBps((b) => b.filter((x) => x.id !== id))} />
+          </Demo>
+          <Demo title="WatchExpression" hint="Add an expression to watch" wide>
+            <WatchExpression watches={watches} onAdd={(e) => setWatches((w) => [...w, { id: crypto.randomUUID(), expression: e, value: e }])} onRemove={(id) => setWatches((w) => w.filter((x) => x.id !== id))} />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="viewers" className="grid gap-4 pt-3">
-        <JSONViewer value={{ name: "ide", tags: ["ts", "react"], version: 1, nested: { ok: true } }} />
-        <HexViewer bytes={bytes} />
-        <MarkdownPreview source={md} />
-        <LogViewer entries={[{ id: "1", time: "09:01", level: "info", message: "Server started" }, { id: "2", time: "09:02", level: "warn", message: "Slow query" }, { id: "3", time: "09:03", level: "error", message: "Connection refused" }]} />
-        <DiffEditor original={original} modified={modified} />
-        <ImagePreview src="/favicon.svg" alt="Sample image" className="h-40" />
+      <TabsContent value="viewers" className="pt-4">
+        <DemoGrid>
+          <Demo title="JSONViewer" hint="Collapsible tree">
+            <JSONViewer value={{ name: "ide", tags: ["ts", "react"], version: 1, nested: { ok: true } }} />
+          </Demo>
+          <Demo title="HexViewer">
+            <HexViewer bytes={bytes} />
+          </Demo>
+          <Demo title="MarkdownPreview" hint="Safe: no raw HTML">
+            <MarkdownPreview source={md} />
+          </Demo>
+          <Demo title="LogViewer" hint="Filter by level or text">
+            <LogViewer entries={[{ id: "1", time: "09:01", level: "info", message: "Server started" }, { id: "2", time: "09:02", level: "warn", message: "Slow query" }, { id: "3", time: "09:03", level: "error", message: "Connection refused" }]} />
+          </Demo>
+          <Demo title="DiffEditor" hint="Line diff" wide>
+            <DiffEditor original={original} modified={modified} />
+          </Demo>
+          <Demo title="ImagePreview" hint="Zoom and fit" wide>
+            <ImagePreview src="/favicon.svg" alt="Sample image" className="h-40" />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
     </Tabs>
   );
@@ -1009,68 +1064,142 @@ function Level5Example() {
   const [mcp, setMcp] = useState([{ id: "s1", name: "filesystem", transport: "stdio" as const, enabled: true, tools: 6 }, { id: "s2", name: "docs-search", transport: "http" as const, enabled: false, tools: 3 }]);
   const [remotes, setRemotes] = useState<RemoteHost[]>([{ id: "h1", name: "build-box", address: "ssh dev@10.0.0.4", status: "offline" }]);
   return (
-    <Tabs defaultValue="git" className="rounded-lg border bg-card p-4">
+    <Tabs defaultValue="git" className="rounded-2xl border bg-card/40 p-3 sm:p-4">
       <TabsList>
         <TabsTrigger value="git">Git</TabsTrigger>
         <TabsTrigger value="ai">AI and agents</TabsTrigger>
         <TabsTrigger value="pro">Professional</TabsTrigger>
       </TabsList>
-      <TabsContent value="git" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
-        <SourceControlPanel
-          branch="main"
-          changes={changes}
-          onToggleStaged={(c) => setChanges((cs) => cs.map((x) => (x.path === c.path ? { ...x, staged: !x.staged } : x)))}
-          onCommit={() => {}}
-          commits={[{ id: "a1b2c3d4", message: "feat: add Level 4", author: "apreezofficial", date: "today", refs: ["main"] }, { id: "e5f6a7b8", message: "fix: tab drag", author: "apreezofficial", date: "yesterday" }]}
-        />
-        <GitGraph commits={[{ id: "c3", message: "Merge feature", lane: 0, parents: ["c2", "c1"] }, { id: "c2", message: "Feature work", lane: 1, parents: ["c0"] }, { id: "c1", message: "Fix bug", lane: 0, parents: ["c0"] }, { id: "c0", message: "Initial commit", lane: 0, parents: [] }]} />
-        <BranchPicker branches={["main", "feature/tabs", "fix/drag"]} current="main" onCheckout={() => {}} onCreate={() => {}} />
-        <StashManager stashes={[{ id: "s1", message: "WIP: menus", date: "2 hours ago" }]} onApply={() => {}} onDrop={() => {}} />
-        <MergeConflictEditor conflicts={conflicts} onResolve={(id, choice) => setConflicts((cs) => cs.map((c) => (c.id === id ? { ...c, resolved: choice } : c)))} />
-        <BlameAnnotation author="apreezofficial" date="2 days ago" commit="a1b2c3d4e5" summary="feat: add menus" />
-        <CommitHistory commits={[]} />
-        <CommitInput stagedCount={0} onCommit={() => {}} />
-        <GitChangesList changes={changes} />
+      <TabsContent value="git" className="pt-4">
+        <DemoGrid>
+          <Demo title="SourceControlPanel" hint="Stage files, write a message, commit" wide>
+            <SourceControlPanel
+              branch="main"
+              changes={changes}
+              onToggleStaged={(c) => setChanges((cs) => cs.map((x) => (x.path === c.path ? { ...x, staged: !x.staged } : x)))}
+              onCommit={() => {}}
+              commits={[{ id: "a1b2c3d4", message: "feat: add Level 4", author: "apreezofficial", date: "today", refs: ["main"] }, { id: "e5f6a7b8", message: "fix: tab drag", author: "apreezofficial", date: "yesterday" }]}
+            />
+          </Demo>
+          <Demo title="GitGraph" hint="Lanes drawn as SVG">
+            <GitGraph commits={[{ id: "c3", message: "Merge feature", lane: 0, parents: ["c2", "c1"] }, { id: "c2", message: "Feature work", lane: 1, parents: ["c0"] }, { id: "c1", message: "Fix bug", lane: 0, parents: ["c0"] }, { id: "c0", message: "Initial commit", lane: 0, parents: [] }]} />
+          </Demo>
+          <Demo title="BranchPicker" hint="Switch or create">
+            <BranchPicker branches={["main", "feature/tabs", "fix/drag"]} current="main" onCheckout={() => {}} onCreate={() => {}} />
+          </Demo>
+          <Demo title="StashManager">
+            <StashManager stashes={[{ id: "s1", message: "WIP: menus", date: "2 hours ago" }]} onApply={() => {}} onDrop={() => {}} />
+          </Demo>
+          <Demo title="BlameAnnotation">
+            <BlameAnnotation author="apreezofficial" date="2 days ago" commit="a1b2c3d4e5" summary="feat: add menus" />
+          </Demo>
+          <Demo title="MergeConflictEditor" hint="Pick a side" wide>
+            <MergeConflictEditor conflicts={conflicts} onResolve={(id, choice) => setConflicts((cs) => cs.map((c) => (c.id === id ? { ...c, resolved: choice } : c)))} />
+          </Demo>
+          <Demo title="GitChangesList">
+            <GitChangesList changes={changes} />
+          </Demo>
+          <Demo title="CommitInput" hint="Disabled with nothing staged">
+            <CommitInput stagedCount={0} onCommit={() => {}} />
+          </Demo>
+          <Demo title="CommitHistory" hint="Empty state" wide>
+            <CommitHistory commits={[]} />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="ai" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
-        <div className="grid gap-3">
-          <ChatMessage role="user">Rename the button label.</ChatMessage>
-          <ChatMessage role="assistant" meta="just now">
-            Done. Here is the change:
-            <CodeBlock language="tsx" code={"<Button>Save</Button>"} onApply={() => {}} />
-          </ChatMessage>
-        </div>
-        <ChatComposer
-          onSend={() => {}}
-          attachments={attached}
-          onRemoveAttachment={(a) => setAttached((x) => x.filter((y) => y !== a))}
-          footer={<ModelSelector models={[{ id: "haiku", name: "Haiku 5.5", contextWindow: 200000 }, { id: "sonnet", name: "Sonnet 5.5", contextWindow: 200000 }]} value={model} onValueChange={setModel} />}
-        />
-        <ContextPicker items={[{ id: "1", label: "src/main.ts", kind: "file" }, { id: "2", label: "src/components", kind: "folder" }, { id: "3", label: "greet", kind: "symbol" }]} onPick={(i) => setAttached((a) => [...a, i.label])} />
-        <TokenUsageIndicator used={142000} limit={200000} />
-        <ChangeReview changes={proposed} onDecide={(id, status) => setProposed((p) => p.map((c) => (c.id === id ? { ...c, status } : c)))} />
-        <AgentTaskList tasks={tasks} />
-        <AgentTimeline events={[{ id: "1", time: "09:01", label: "Read src/main.ts" }, { id: "2", time: "09:02", label: "Proposed an edit", detail: "1 file" }]} />
-        <ToolCallCard name="read_file" input={'{ "path": "src/main.ts" }'} output={"const x = 1;"} status="ok" />
-        <CheckpointManager checkpoints={[{ id: "k1", label: "Before rename", time: "09:01" }]} onRestore={() => {}} />
-        <MCPServerManager servers={mcp} onToggle={(id, enabled) => setMcp((s) => s.map((x) => (x.id === id ? { ...x, enabled } : x)))} />
+      <TabsContent value="ai" className="pt-4">
+        <DemoGrid>
+          <Demo title="ChatMessage and CodeBlock" hint="Apply or copy the code" wide>
+            <div className="grid gap-3">
+              <ChatMessage role="user">Rename the button label.</ChatMessage>
+              <ChatMessage role="assistant" meta="just now">
+                Done. Here is the change:
+                <CodeBlock language="tsx" code={"<Button>Save</Button>"} onApply={() => {}} />
+              </ChatMessage>
+            </div>
+          </Demo>
+          <Demo title="ChatComposer and ModelSelector" hint="Attach context, pick a model" wide>
+            <ChatComposer
+              onSend={() => {}}
+              attachments={attached}
+              onRemoveAttachment={(a) => setAttached((x) => x.filter((y) => y !== a))}
+              footer={<ModelSelector models={[{ id: "haiku", name: "Haiku 5.5", contextWindow: 200000 }, { id: "sonnet", name: "Sonnet 5.5", contextWindow: 200000 }]} value={model} onValueChange={setModel} />}
+            />
+          </Demo>
+          <Demo title="ContextPicker" hint="Click to attach">
+            <ContextPicker items={[{ id: "1", label: "src/main.ts", kind: "file" }, { id: "2", label: "src/components", kind: "folder" }, { id: "3", label: "greet", kind: "symbol" }]} onPick={(i) => setAttached((a) => [...a, i.label])} />
+          </Demo>
+          <Demo title="TokenUsageIndicator" hint="Turns amber near the limit">
+            <TokenUsageIndicator used={142000} limit={200000} />
+          </Demo>
+          <Demo title="ChangeReview" hint="Accept or reject an edit" wide>
+            <ChangeReview changes={proposed} onDecide={(id, status) => setProposed((p) => p.map((c) => (c.id === id ? { ...c, status } : c)))} />
+          </Demo>
+          <Demo title="AgentTaskList">
+            <AgentTaskList tasks={tasks} />
+          </Demo>
+          <Demo title="AgentTimeline">
+            <AgentTimeline events={[{ id: "1", time: "09:01", label: "Read src/main.ts" }, { id: "2", time: "09:02", label: "Proposed an edit", detail: "1 file" }]} />
+          </Demo>
+          <Demo title="ToolCallCard">
+            <ToolCallCard name="read_file" input={'{ "path": "src/main.ts" }'} output={"const x = 1;"} status="ok" />
+          </Demo>
+          <Demo title="CheckpointManager">
+            <CheckpointManager checkpoints={[{ id: "k1", label: "Before rename", time: "09:01" }]} onRestore={() => {}} />
+          </Demo>
+          <Demo title="MCPServerManager" hint="Turn servers on or off" wide>
+            <MCPServerManager servers={mcp} onToggle={(id, enabled) => setMcp((s) => s.map((x) => (x.id === id ? { ...x, enabled } : x)))} />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
-      <TabsContent value="pro" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-3">
-        <SettingsEditor settings={settings} onChange={(id, value) => setSettings((s) => s.map((x) => (x.id === id ? { ...x, value } : x)))} />
-        <ThemeEditor tokens={theme} onChange={setTheme} />
-        <KeybindingEditor bindings={bindings} onChange={(id, shortcut) => setBindings((b) => b.map((x) => (x.id === id ? { ...x, shortcut } : x)))} />
-        <ExtensionManager extensions={exts} onToggle={(e, enabled) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, enabled } : y)))} />
-        <ExtensionMarketplace extensions={exts} onInstall={(e) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, installed: true, enabled: true } : y)))} />
-        <APIClient onSend={async () => ({ status: 200, timeMs: 42, body: { ok: true, items: [1, 2] } })} />
-        <PortManager ports={[{ port: 5173, process: "vite", listening: true }, { port: 8080, process: "api", listening: false }]} />
-        <PerformanceMonitor cpu={34} memory={512} history={[20, 25, 40, 35, 34, 50, 34]} />
-        <TestExplorer tests={[{ id: "suite", name: "Parser", children: [{ id: "t1", name: "reads tokens", status: "passed" }, { id: "t2", name: "errors on eof", status: "failed" }] }]} />
-        <TestResultViewer passed={1} failed={1} skipped={0} duration="1.2 s" failures={[{ name: "errors on eof", message: "Expected error, got undefined" }]} />
-        <RemoteConnection hosts={remotes} onConnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "connected" } : x)))} onDisconnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "offline" } : x)))} />
-        <CollaborationPanel people={[{ id: "a", name: "Ada", color: "#f472b6", file: "main.ts", line: 4 }, { id: "b", name: "Lin", color: "#34d399" }]} />
-        <DockerExplorer containers={[{ id: "c1", name: "postgres", image: "postgres:16", state: "running" }, { id: "c2", name: "redis", image: "redis:7", state: "stopped" }]} onToggle={() => {}} />
-        <SQLQueryEditor onRun={() => ({ columns: ["id", "name"], rows: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }] })} />
-        <BrowserPreview initialUrl="/favicon.svg" className="h-72" />
+      <TabsContent value="pro" className="pt-4">
+        <DemoGrid>
+          <Demo title="SettingsEditor" hint="Search, toggle, edit">
+            <SettingsEditor settings={settings} onChange={(id, value) => setSettings((s) => s.map((x) => (x.id === id ? { ...x, value } : x)))} />
+          </Demo>
+          <Demo title="KeybindingEditor" hint="Click a shortcut to record">
+            <KeybindingEditor bindings={bindings} onChange={(id, shortcut) => setBindings((b) => b.map((x) => (x.id === id ? { ...x, shortcut } : x)))} />
+          </Demo>
+          <Demo title="ThemeEditor" hint="Edit colors, see the preview" wide>
+            <ThemeEditor tokens={theme} onChange={setTheme} />
+          </Demo>
+          <Demo title="ExtensionManager">
+            <ExtensionManager extensions={exts} onToggle={(e, enabled) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, enabled } : y)))} />
+          </Demo>
+          <Demo title="ExtensionMarketplace">
+            <ExtensionMarketplace extensions={exts} onInstall={(e) => setExts((x) => x.map((y) => (y.id === e.id ? { ...y, installed: true, enabled: true } : y)))} />
+          </Demo>
+          <Demo title="APIClient" hint="Sends nothing real" wide>
+            <APIClient onSend={async () => ({ status: 200, timeMs: 42, body: { ok: true, items: [1, 2] } })} />
+          </Demo>
+          <Demo title="PortManager">
+            <PortManager ports={[{ port: 5173, process: "vite", listening: true }, { port: 8080, process: "api", listening: false }]} />
+          </Demo>
+          <Demo title="PerformanceMonitor">
+            <PerformanceMonitor cpu={34} memory={512} history={[20, 25, 40, 35, 34, 50, 34]} />
+          </Demo>
+          <Demo title="TestExplorer">
+            <TestExplorer tests={[{ id: "suite", name: "Parser", children: [{ id: "t1", name: "reads tokens", status: "passed" }, { id: "t2", name: "errors on eof", status: "failed" }] }]} />
+          </Demo>
+          <Demo title="TestResultViewer">
+            <TestResultViewer passed={1} failed={1} skipped={0} duration="1.2 s" failures={[{ name: "errors on eof", message: "Expected error, got undefined" }]} />
+          </Demo>
+          <Demo title="RemoteConnection" hint="Connect and disconnect">
+            <RemoteConnection hosts={remotes} onConnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "connected" } : x)))} onDisconnect={(h) => setRemotes((r) => r.map((x) => (x.id === h.id ? { ...x, status: "offline" } : x)))} />
+          </Demo>
+          <Demo title="CollaborationPanel">
+            <CollaborationPanel people={[{ id: "a", name: "Ada", color: "#f472b6", file: "main.ts", line: 4 }, { id: "b", name: "Lin", color: "#34d399" }]} />
+          </Demo>
+          <Demo title="DockerExplorer">
+            <DockerExplorer containers={[{ id: "c1", name: "postgres", image: "postgres:16", state: "running" }, { id: "c2", name: "redis", image: "redis:7", state: "stopped" }]} onToggle={() => {}} />
+          </Demo>
+          <Demo title="SQLQueryEditor" hint="Returns demo rows" wide>
+            <SQLQueryEditor onRun={() => ({ columns: ["id", "name"], rows: [{ id: 1, name: "Ada" }, { id: 2, name: "Lin" }] })} />
+          </Demo>
+          <Demo title="BrowserPreview" wide>
+            <BrowserPreview initialUrl="/favicon.svg" className="h-72" />
+          </Demo>
+        </DemoGrid>
       </TabsContent>
     </Tabs>
   );

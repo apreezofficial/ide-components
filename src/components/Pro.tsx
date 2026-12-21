@@ -76,7 +76,7 @@ export function ExtensionMarketplace({ extensions, onInstall, className }: { ext
       {shown.length === 0 ? (
         <EmptyState title="No extensions match" />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3">
           {shown.map((e) => (
             <ExtensionCard key={e.id} ext={e} onInstall={onInstall} />
           ))}

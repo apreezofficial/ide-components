@@ -106,10 +106,10 @@ export function HexViewer({ bytes, width = 16, className }: HexViewerProps) {
     const hex = Array.from(chunk, (b) => b.toString(16).padStart(2, "0")).join(" ");
     const ascii = Array.from(chunk, (b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
     rows.push(
-      <div key={off} className="flex gap-4 whitespace-pre">
+      <div key={off} className="flex w-max min-w-full gap-4 whitespace-pre">
         <span className="text-muted-foreground">{off.toString(16).padStart(8, "0")}</span>
-        <span className="flex-1">{hex.padEnd(width * 3 - 1, " ")}</span>
-        <span className="text-emerald-400">{ascii}</span>
+        <span className="shrink-0">{hex.padEnd(width * 3 - 1, " ")}</span>
+        <span className="shrink-0 text-[var(--syntax-string)]">{ascii}</span>
       </div>,
     );
   }
